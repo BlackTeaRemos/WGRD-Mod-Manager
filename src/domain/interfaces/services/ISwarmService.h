@@ -1,22 +1,8 @@
 #pragma once
 
-#include <cstdint>
-#include <string>
+#include "domain/types/network/SwarmStatus.h"
 
 namespace wgrd::domain {
-struct SwarmStatus {
-	bool running = false;
-	bool dhtRunning = false;
-	std::uint64_t dhtNodes = 0;
-	std::uint32_t listenPort = 0;
-	std::string listenInterface;
-	std::uint64_t downloadRate = 0;
-	std::uint64_t uploadRate = 0;
-	std::uint64_t trackerReplies = 0;
-	std::uint64_t trackerPeers = 0;
-	std::uint64_t trackerFailures = 0;
-	std::string lastTrackerError;
-};
 
 class ISwarmService {
 public:

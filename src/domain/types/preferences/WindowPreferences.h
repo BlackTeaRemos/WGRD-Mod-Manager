@@ -12,5 +12,7 @@ struct WindowPreferences {
 	bool positioned = false;
 	bool maximized = false;
 	bool backgroundOnClose = false;
+	bool traySuggestionSeen = false;
+	bool deckPreparationSeen = false;
 };
 }

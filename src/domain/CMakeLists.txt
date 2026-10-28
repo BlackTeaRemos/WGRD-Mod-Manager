@@ -1,5 +1,12 @@
 wgrd_add_module(domain
     SOURCES
+        diagnostics/Privacy.h
+        diagnostics/Privacy.cpp
+        interfaces/diagnostics/IRunLog.h
+        types/diagnostics/LogSnapshot.h
+        types/network/NetworkDiagnosticEvent.h
+        types/network/DhtNodeObservation.h
+        types/network/SwarmStatus.h
         interfaces/order/OrderIdentityError.h
         interfaces/order/IOrderIdentity.h
         interfaces/platform/PathActionError.h
