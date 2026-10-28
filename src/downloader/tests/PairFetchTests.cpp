@@ -1,4 +1,4 @@
-﻿#include "downloader/torrent/build/VirtualChunkSetTorrent.h"
+﻿#include "downloader/torrent/chunkset/build/VirtualTorrent.h"
 #include "downloader/transfer/TorrentSession.h"
 
 #include "domain/types/content/ChunkFileNaming.h"

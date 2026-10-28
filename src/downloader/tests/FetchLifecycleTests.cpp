@@ -1,6 +1,6 @@
 #include "downloader/tests/FetchTestSupport.h"
 
-#include "downloader/torrent/build/ChunkSetTorrentBuilder.h"
+#include "downloader/torrent/chunkset/build/Builder.h"
 #include "downloader/transfer/FetchState.h"
 
 #include "domain/types/content/ChunkDestination.h"

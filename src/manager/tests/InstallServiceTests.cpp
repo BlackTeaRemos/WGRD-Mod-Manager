@@ -1,13 +1,13 @@
 #include "manager/tests/InstallServiceTestSupport.h"
 
-#include "manager/announce/AnnounceCodec.h"
+#include "manager/announce/Codec.h"
 #include "manager/hash/Blake3Hasher.h"
 #include "manager/install/InstalledReleaseStore.h"
-#include "manager/manifest/ManifestBuilder.h"
-#include "manager/manifest/ManifestCodec.h"
+#include "manager/manifest/Builder.h"
+#include "manager/manifest/Codec.h"
 #include "manager/payload/PayloadPathPolicy.h"
-#include "manager/service/InstallService.h"
-#include "manager/service/PublishService.h"
+#include "manager/service/install/Service.h"
+#include "manager/service/publish/Service.h"
 #include "manager/trust/DirectoryKeyRegistry.h"
 #include "manager/trust/ManifestAuthenticator.h"
 

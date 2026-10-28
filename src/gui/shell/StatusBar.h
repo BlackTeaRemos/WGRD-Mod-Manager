@@ -2,7 +2,7 @@
 
 #include "gui/state/ApplicationServices.h"
 #include "gui/state/ApplicationState.h"
-#include "gui/shell/support/SupportPanel.h"
+#include "gui/shell/support/Panel.h"
 
 #include <imgui.h>
 

@@ -1,5 +1,6 @@
 wgrd_add_tests(manager
     SOURCES
+        diagnostics/RunLogTests.cpp
         ux/OrderHistoryFixture.cpp
         ux/OrderHistoryTests.cpp
         ux/OrderFileIdentityTests.cpp

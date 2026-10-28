@@ -3,8 +3,8 @@
 #include "downloader/storage/ChunkLocator.h"
 #include "downloader/storage/OpenFileCache.h"
 #include "downloader/storage/SeedAttestations.h"
-#include "downloader/storage/StorageBacklog.h"
-#include "downloader/storage/StorageFaults.h"
+#include "downloader/storage/Backlog.h"
+#include "downloader/storage/Faults.h"
 
 #include <libtorrent/session_params.hpp>
 

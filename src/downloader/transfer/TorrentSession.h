@@ -1,22 +1,24 @@
 #pragma once
 
+#include "domain/interfaces/diagnostics/IRunLog.h"
+
 #include "domain/interfaces/content/IChunkFetcher.h"
 #include "domain/interfaces/services/IAnnounceGossip.h"
 #include "domain/interfaces/services/ISeedingService.h"
 #include "domain/interfaces/services/ISwarmService.h"
 #include "domain/interfaces/trust/IAnnounceCatalogue.h"
 #include "domain/interfaces/trust/IAnnounceReceiver.h"
-#include "downloader/announce/AnnounceExchange.h"
+#include "downloader/announce/Exchange.h"
 #include "downloader/storage/ChunkLocator.h"
 #include "downloader/storage/ModFolderStamp.h"
 #include "downloader/storage/SeedAttestations.h"
 #include "downloader/storage/SeedingSwitch.h"
 #include "downloader/storage/TransferBudget.h"
 #include "downloader/storage/OpenFileCache.h"
-#include "downloader/storage/StorageBacklog.h"
+#include "downloader/storage/Backlog.h"
 #include "downloader/storage/SeedStampStore.h"
-#include "downloader/storage/StorageFaults.h"
-#include "downloader/torrent/build/TorrentCache.h"
+#include "downloader/storage/Faults.h"
+#include "downloader/torrent/build/Cache.h"
 #include "downloader/transfer/FetchState.h"
 #include "downloader/transfer/PeerDialer.h"
 #include "downloader/transfer/PresentHashSet.h"
@@ -58,7 +60,8 @@ public:
 	explicit TorrentSession(
 		std::filesystem::path savePath,
 		std::string listenInterfaces = std::string(PUBLIC_INTERFACES),
-		bool discovery = true
+		bool discovery = true,
+		domain::IRunLog* diagnosticLog = nullptr
 	);
 
 	void UseTorrentCache(std::filesystem::path folder);
@@ -167,10 +170,15 @@ private:
 
 	void DialNeighbours_(libtorrent::torrent_handle& handle);
 
+	void LogSnapshot_();
+
 	void AccumulateRates_(int downloadRate, int uploadRate);
 
 	void RefreshEntries_();
 
+	domain::IRunLog* _diagnosticLog = nullptr;
+	std::chrono::steady_clock::time_point _lastDiagnosticSnapshot;
+	std::size_t _diagnosticTorrentOffset = 0;
 	ChunkLocator _locator;
 	StorageFaults _faults;
 	StorageBacklog _backlog;

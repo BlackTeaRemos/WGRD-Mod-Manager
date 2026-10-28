@@ -40,6 +40,9 @@ public:
 	[[nodiscard]] bool ExitRequested() const noexcept;
 	void RequestExit() noexcept;
 	void ClearExitRequest() noexcept;
+	[[nodiscard]] bool BackgroundRequested() const noexcept;
+	void RequestBackground() noexcept;
+	void ClearBackgroundRequest() noexcept;
 	[[nodiscard]] bool BackgroundOnClose() const noexcept;
 	void SetBackgroundOnClose(bool enabled) noexcept;
 
@@ -52,6 +55,7 @@ private:
 	std::size_t _catalogFilter = 0;
 	std::string _publishFolder;
 	bool _exitRequested = false;
+	bool _backgroundRequested = false;
 	bool _backgroundOnClose = false;
 };
 }

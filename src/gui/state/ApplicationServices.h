@@ -1,5 +1,7 @@
 #pragma once
 
+#include "domain/interfaces/diagnostics/IRunLog.h"
+
 #include "domain/interfaces/order/IOrderService.h"
 #include "domain/interfaces/order/IOrderHistory.h"
 #include "domain/interfaces/order/IOrderIdentity.h"
@@ -45,5 +47,6 @@ struct ApplicationServices {
 	const domain::IPathActions* paths = nullptr;
 	domain::IGameLocation* gameLocation = nullptr;
 	const domain::IOrderIdentity* orderIdentity = nullptr;
+	domain::IRunLog* diagnostics = nullptr;
 };
 }

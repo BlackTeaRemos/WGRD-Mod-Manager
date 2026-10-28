@@ -1,11 +1,11 @@
 #pragma once
 
-#include "gui/screens/catalog/CatalogScreen.h"
-#include "gui/screens/order/OrderScreen.h"
-#include "gui/screens/profiles/ProfilesScreen.h"
-#include "gui/screens/publish/PublishScreen.h"
+#include "gui/screens/catalog/Screen.h"
+#include "gui/screens/order/Screen.h"
+#include "gui/screens/profiles/Screen.h"
+#include "gui/screens/publish/Screen.h"
 #include "gui/screens/ScreenArea.h"
-#include "gui/screens/transfers/TransfersScreen.h"
+#include "gui/screens/transfers/Screen.h"
 #include "gui/state/ApplicationServices.h"
 #include "gui/state/ApplicationState.h"
 #include "gui/settings/GameLocationControls.h"

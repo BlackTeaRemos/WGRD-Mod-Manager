@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui/modals/details/ModDetailsPanel.h"
-#include "gui/modals/settings/SettingsPanel.h"
+#include "gui/modals/settings/Panel.h"
 
 namespace wgrd::gui {
 class Modals {

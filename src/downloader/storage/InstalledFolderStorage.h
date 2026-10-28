@@ -3,9 +3,9 @@
 #include "downloader/storage/ChunkLocator.h"
 #include "downloader/storage/ChunkRangeIo.h"
 #include "downloader/storage/SeedAttestations.h"
-#include "downloader/storage/StorageBacklog.h"
-#include "downloader/storage/StorageFaults.h"
-#include "downloader/storage/StorageJobQueue.h"
+#include "downloader/storage/Backlog.h"
+#include "downloader/storage/Faults.h"
+#include "downloader/storage/JobQueue.h"
 
 #include <libtorrent/disk_buffer_holder.hpp>
 #include <libtorrent/disk_interface.hpp>

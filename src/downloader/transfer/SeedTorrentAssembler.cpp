@@ -1,8 +1,8 @@
 ﻿#include "downloader/transfer/SeedTorrentAssembler.h"
 
-#include "downloader/torrent/build/VirtualChunkSetTorrent.h"
+#include "downloader/torrent/chunkset/build/VirtualTorrent.h"
 #include "downloader/transfer/TrackerList.h"
-#include "downloader/torrent/chunkset/ChunkSetLayout.h"
+#include "downloader/torrent/chunkset/Layout.h"
 
 #include <libtorrent/error_code.hpp>
 #include <libtorrent/load_torrent.hpp>

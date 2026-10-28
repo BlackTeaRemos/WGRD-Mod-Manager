@@ -28,6 +28,7 @@ void UiStyle::Apply() {
 		color = ImGui::ColorConvertU32ToFloat4(tokens::PRIMARY);
 	}
 	SetColor_(style, ImGuiCol_Text, tokens::SECONDARY);
+	SetColor_(style, ImGuiCol_InputTextCursor, tokens::ACCENT);
 	SetColor_(style, ImGuiCol_TextDisabled, tokens::TEXT_DISABLED);
 	SetColor_(style, ImGuiCol_WindowBg, tokens::PRIMARY);
 	SetColor_(style, ImGuiCol_ChildBg, tokens::PRIMARY);

@@ -59,6 +59,11 @@ void TitleBar::Draw(const ImVec2 origin, const float width, ApplicationState& st
 	if (DrawControl(ImVec2(cursor, origin.y), CONTROL_WIDTH, "-", "Minimize window")) {
 		window.Minimize();
 	}
+	const float trayWidth = design::MeasureText("TRAY", 11.0f, FontRole::Label).x + 16.0f;
+	cursor -= trayWidth;
+	if (DrawControl(ImVec2(cursor, origin.y), trayWidth, "TRAY", "Hide and keep seeding")) {
+		state.RequestBackground();
+	}
 	const float settingsWidth = design::MeasureText("SETTINGS", 11.0f, FontRole::Label).x + 16.0f;
 	cursor -= settingsWidth;
 	if (DrawControl(ImVec2(cursor, origin.y), settingsWidth, "SETTINGS", "Settings")) {

@@ -7,54 +7,64 @@ wgrd_embed_font(INTER_SEMIBOLD "${CMAKE_CURRENT_SOURCE_DIR}/fonts/assets/Inter-S
 wgrd_embed_font(INTER_BOLD "${CMAKE_CURRENT_SOURCE_DIR}/fonts/assets/Inter-Bold.ttf.gz" "${CMAKE_BINARY_DIR}/generated/fonts/InterBold.h")
 wgrd_add_module(gui
     SOURCES
+        screens/order/tip/DeckPreparation.h
+        screens/order/tip/DeckPreparation.cpp
+        application/diagnostics/Observer.h
+        application/diagnostics/Observer.cpp
+        modals/settings/diagnostics/Panel.h
+        modals/settings/diagnostics/Panel.cpp
+        screens/transfers/network/ReportText.h
+        screens/transfers/network/ReportText.cpp
+        screens/transfers/network/Panel.h
+        screens/transfers/network/Panel.cpp
         images/PngTextureDecoder.h
         images/PngTextureDecoder.cpp
         images/PreviewImages.h
         images/PreviewImages.cpp
         state/KeyboardNavigation.h
         state/KeyboardNavigation.cpp
-        screens/profiles/ProfileEditor.cpp
-        shell/support/SupportPanel.h
-        shell/support/SupportPanel.cpp
+        screens/profiles/Editor.cpp
+        shell/support/Panel.h
+        shell/support/Panel.cpp
         screens/transfers/BaselineProgressPanel.h
         screens/transfers/BaselineProgressPanel.cpp
         screens/transfers/DownloadProgressPanel.h
         screens/transfers/DownloadProgressPanel.cpp
         settings/GameLocationControls.h
         settings/GameLocationControls.cpp
-        modals/ModalSurface.h
-        modals/ModalSurface.cpp
-        modals/ModalSection.h
-        modals/ModalSection.cpp
+        modals/Surface.h
+        modals/Surface.cpp
+        modals/Section.h
+        modals/Section.cpp
         modals/details/ModDetailsPanel.h
         modals/details/ModDetailsPanel.cpp
-        modals/settings/TransferSettings.h
-        modals/settings/TransferSettings.cpp
-        modals/settings/TrustSettings.h
-        modals/settings/TrustSettings.cpp
-        modals/settings/UpdateSettings.h
-        modals/settings/UpdateSettings.cpp
-        modals/settings/SettingsPanel.h
-        modals/settings/SettingsPanel.cpp
+        modals/settings/Transfer.h
+        modals/settings/Transfer.cpp
+        modals/settings/Trust.h
+        modals/settings/Trust.cpp
+        modals/settings/Update.h
+        modals/settings/Update.cpp
+        modals/settings/Panel.h
+        modals/settings/Panel.cpp
         platform/paths/Win32PathActions.h
         platform/paths/Win32PathActions.cpp
         design/UiStyle.h
         design/UiStyle.cpp
-        screens/order/OrderDragController.h
-        screens/order/OrderDragController.cpp
-        screens/order/OrderEntryList.h
-        screens/order/OrderEntryList.cpp
-        screens/order/OrderEditToolbar.h
-        screens/order/OrderEditToolbar.cpp
+        screens/order/DragController.h
+        screens/order/DragController.cpp
+        screens/order/EntryList.h
+        screens/order/EntryList.cpp
+        screens/order/EditToolbar.h
+        screens/order/EditToolbar.cpp
         design/text/ClippedText.h
         design/text/ClippedText.cpp
         feedback/InstallStartText.h
-        screens/catalog/CatalogSort.h
-        screens/catalog/CatalogQuery.h
-        screens/catalog/CatalogQuery.cpp
-        screens/catalog/CatalogRowAction.h
-        screens/catalog/CatalogRowView.h
-        screens/catalog/CatalogRowView.cpp
+        screens/catalog/Sort.h
+        screens/catalog/Query.h
+        screens/catalog/Query.cpp
+        screens/catalog/RowAction.h
+        screens/catalog/RowView.h
+        screens/catalog/RowView.cpp
         design/layout/CanvasExtent.h
         design/layout/CanvasExtent.cpp
         screens/layout/ScreenViewport.h
@@ -81,6 +91,7 @@ wgrd_add_module(gui
         shell/close/ExitDialog.cpp
         Application.h
         Application.cpp
+        application/Close.cpp
         design/Tokens.h
         design/Primitives.h
         design/Primitives.cpp
@@ -102,25 +113,25 @@ wgrd_add_module(gui
         screens/ScreenArea.h
         screens/ScreenToolbar.h
         screens/ScreenToolbar.cpp
-        screens/catalog/CatalogScreen.h
-        screens/catalog/CatalogScreen.cpp
+        screens/catalog/Screen.h
+        screens/catalog/Screen.cpp
         design/FontLibrary.h
         design/FontLibrary.cpp
         design/PassphraseMeter.h
         design/PassphraseMeter.cpp
         text/PassphraseText.h
-        screens/order/OrderScreen.h
-        screens/order/OrderScreen.cpp
-        screens/transfers/TransfersScreen.h
-        screens/transfers/TransfersScreen.cpp
-        screens/profiles/ProfilesScreen.h
-        screens/profiles/ProfilesScreen.cpp
-        screens/publish/PublishKeyStep.h
-        screens/publish/PublishKeyStep.cpp
-        screens/publish/PublishSignStep.h
-        screens/publish/PublishSignStep.cpp
-        screens/publish/PublishScreen.h
-        screens/publish/PublishScreen.cpp
+        screens/order/Screen.h
+        screens/order/Screen.cpp
+        screens/transfers/Screen.h
+        screens/transfers/Screen.cpp
+        screens/profiles/Screen.h
+        screens/profiles/Screen.cpp
+        screens/publish/KeyStep.h
+        screens/publish/KeyStep.cpp
+        screens/publish/SignStep.h
+        screens/publish/SignStep.cpp
+        screens/publish/Screen.h
+        screens/publish/Screen.cpp
         screens/Screens.h
         screens/Screens.cpp
         shell/NavigationRail.h

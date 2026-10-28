@@ -1,7 +1,7 @@
-#include "manager/profile/GameProfileScanner.h"
-#include "manager/profile/GameProfileVault.h"
-#include "manager/profile/SteamActiveUser.h"
-#include "manager/profile/SteamUserdataLocator.h"
+#include "manager/profile/game/Scanner.h"
+#include "manager/profile/game/Vault.h"
+#include "manager/profile/steam/ActiveUser.h"
+#include "manager/profile/steam/UserdataLocator.h"
 
 #include <catch2/catch_test_macros.hpp>
 

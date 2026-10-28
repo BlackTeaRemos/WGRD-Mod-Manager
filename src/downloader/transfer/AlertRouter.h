@@ -14,7 +14,6 @@ struct alert;
 
 namespace wgrd::downloader {
 struct AlertOutcome {
-	std::optional<std::uint64_t> dhtNodes;
 	bool clearDestinations = false;
 	std::optional<std::string> lastPeerError;
 	std::optional<std::string> lastTransferFailure;

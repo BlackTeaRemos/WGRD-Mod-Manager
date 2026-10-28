@@ -4,20 +4,22 @@ find_package(nlohmann_json CONFIG REQUIRED)
 
 wgrd_add_module(manager
     SOURCES
+        diagnostics/RunLog.h
+        diagnostics/RunLog.cpp
         preview/PreviewImageCodec.h
         preview/PreviewImageCodec.cpp
         preview/PreviewImageReader.h
         preview/PreviewImageReader.cpp
         identity/ModNameOwnership.h
-        service/install/InstallNameOwnership.cpp
-        service/publish/PublishRelease.cpp
-        service/install/InstallVerification.cpp
-        service/install/InstallManifestWorkflow.cpp
-        service/install/InstallLifecycle.cpp
+        service/install/NameOwnership.cpp
+        service/publish/Release.cpp
+        service/install/Verification.cpp
+        service/install/ManifestWorkflow.cpp
+        service/install/Lifecycle.cpp
         order/OrderFileIdentity.h
         order/OrderFileIdentity.cpp
-        baseline/worker/BaselineFileIndexer.h
-        baseline/worker/BaselineFileIndexer.cpp
+        baseline/worker/FileIndexer.h
+        baseline/worker/FileIndexer.cpp
         preferences/PortableWindowPreferences.h
         preferences/PortableWindowPreferences.cpp
         order/OrderFileGateway.h
@@ -30,24 +32,24 @@ wgrd_add_module(manager
         scan/ModMetadataReader.cpp
         environment/GameLocator.h
         environment/GameLocator.cpp
-        profile/ProfileNameRule.h
-        profile/ProfileNameRule.cpp
-        profile/ProfileCodec.h
-        profile/ProfileCodec.cpp
-        profile/ProfileStore.h
-        profile/ProfileStore.cpp
-        profile/SteamActiveUser.h
-        profile/SteamActiveUser.cpp
-        profile/SteamUserdataLocator.h
-        profile/SteamUserdataLocator.cpp
-        profile/GameProfileScanner.h
-        profile/GameProfileScanner.cpp
-        profile/GameProfileVault.h
-        profile/GameProfileVault.cpp
-        service/ProfileService.h
-        service/ProfileService.cpp
-        service/OrderService.h
-        service/OrderService.cpp
+        profile/NameRule.h
+        profile/NameRule.cpp
+        profile/Codec.h
+        profile/Codec.cpp
+        profile/Store.h
+        profile/Store.cpp
+        profile/steam/ActiveUser.h
+        profile/steam/ActiveUser.cpp
+        profile/steam/UserdataLocator.h
+        profile/steam/UserdataLocator.cpp
+        profile/game/Scanner.h
+        profile/game/Scanner.cpp
+        profile/game/Vault.h
+        profile/game/Vault.cpp
+        service/profile/Service.h
+        service/profile/Service.cpp
+        service/order/Service.h
+        service/order/Service.cpp
         trust/SodiumRuntime.h
         trust/SodiumRuntime.cpp
         trust/FingerprintDeriver.h
@@ -93,19 +95,19 @@ wgrd_add_module(manager
         io/MappedFile.cpp
         manifest/FileChunkLister.h
         manifest/FileChunkLister.cpp
-        manifest/ManifestBuilder.h
-        manifest/ManifestBuilder.cpp
-        manifest/ManifestCodec.h
-        manifest/ManifestCodec.cpp
+        manifest/Builder.h
+        manifest/Builder.cpp
+        manifest/Codec.h
+        manifest/Codec.cpp
         trust/DirectoryKeyRegistry.h
         trust/DirectoryKeyRegistry.cpp
-        announce/AnnounceCodec.h
-        announce/AnnounceCodec.cpp
-        announce/AnnounceReceiver.h
-        announce/AnnounceReceiver.cpp
+        announce/Codec.h
+        announce/Codec.cpp
+        announce/Receiver.h
+        announce/Receiver.cpp
         text/ServiceText.h
-        announce/AnnounceStore.h
-        announce/AnnounceStore.cpp
+        announce/Store.h
+        announce/Store.cpp
         publish/AnnounceSigner.h
         publish/AnnounceSigner.cpp
         install/ManifestDiffer.h
@@ -114,30 +116,30 @@ wgrd_add_module(manager
         install/EmptyChunkCatalogue.cpp
         install/InstallPlanner.h
         install/InstallPlanner.cpp
-        baseline/BaselineFileEntry.h
-        baseline/records/BaselineFileRecord.h
+        baseline/FileEntry.h
+        baseline/records/FileRecord.h
         baseline/records/FileStampReader.h
         baseline/records/FileStampReader.cpp
-        baseline/BaselineFileScanner.h
-        baseline/BaselineFileScanner.cpp
-        baseline/records/BaselineRecordCodec.h
-        baseline/records/BaselineRecordCodec.cpp
-        baseline/records/BaselineRecordStore.h
-        baseline/records/BaselineRecordStore.cpp
-        baseline/BaselineChunkCatalogue.h
-        baseline/BaselineChunkCatalogue.cpp
+        baseline/FileScanner.h
+        baseline/FileScanner.cpp
+        baseline/records/Codec.h
+        baseline/records/Codec.cpp
+        baseline/records/Store.h
+        baseline/records/Store.cpp
+        baseline/ChunkCatalogue.h
+        baseline/ChunkCatalogue.cpp
         baseline/BackgroundThreadMode.h
         baseline/BackgroundThreadMode.cpp
-        baseline/BaselineIndexService.h
-        baseline/BaselineIndexService.cpp
+        baseline/IndexService.h
+        baseline/IndexService.cpp
         install/InstalledReleaseStore.h
         install/InstalledReleaseStore.cpp
         mirror/MirrorSwitch.h
         mirror/MirrorSwitch.cpp
-        service/MirrorService.h
-        service/MirrorService.cpp
-        service/ModRemovalService.h
-        service/ModRemovalService.cpp
+        service/mirror/Service.h
+        service/mirror/Service.cpp
+        service/mod-removal/Service.h
+        service/mod-removal/Service.cpp
         install/StagedChunkSource.h
         install/StagedChunkSource.cpp
         install/StagedFileSeeder.h
@@ -151,18 +153,18 @@ wgrd_add_module(manager
         install/InstallErrorText.h
         install/ContentInstaller.h
         install/ContentInstaller.cpp
-        manifest/ManifestStore.h
-        manifest/ManifestStore.cpp
-        service/PublishService.h
-        service/PublishService.cpp
-        service/InstallService.h
-        service/InstallService.cpp
-        service/CatalogService.h
-        service/CatalogService.cpp
-        service/UpdateService.h
-        service/UpdateService.cpp
-        service/RegistryUpdateService.h
-        service/RegistryUpdateService.cpp
+        manifest/Store.h
+        manifest/Store.cpp
+        service/publish/Service.h
+        service/publish/Service.cpp
+        service/install/Service.h
+        service/install/Service.cpp
+        service/catalog/Service.h
+        service/catalog/Service.cpp
+        service/update/Service.h
+        service/update/Service.cpp
+        service/registry-update/Service.h
+        service/registry-update/Service.cpp
         update/VersionNumber.h
         update/VersionNumber.cpp
         update/HttpsClient.h
@@ -179,14 +181,14 @@ wgrd_add_module(manager
         update/DownloadHostPolicy.cpp
         io/BoundedLineReader.h
         io/BoundedLineReader.cpp
-        patcher/PatcherInstaller.h
-        patcher/PatcherInstaller.cpp
-        patcher/PatcherMarker.h
-        patcher/PatcherMarker.cpp
-        patcher/PatcherRuntimeVersion.h
-        patcher/PatcherRuntimeVersion.cpp
-        service/PatcherService.h
-        service/PatcherService.cpp
+        patcher/Installer.h
+        patcher/Installer.cpp
+        patcher/Marker.h
+        patcher/Marker.cpp
+        patcher/RuntimeVersion.h
+        patcher/RuntimeVersion.cpp
+        service/patcher/Service.h
+        service/patcher/Service.cpp
     DEPS
         domain
 )

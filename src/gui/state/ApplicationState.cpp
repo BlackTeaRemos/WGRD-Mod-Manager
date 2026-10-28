@@ -78,6 +78,18 @@ void ApplicationState::ClearExitRequest() noexcept {
 	_exitRequested = false;
 }
 
+bool ApplicationState::BackgroundRequested() const noexcept {
+	return _backgroundRequested;
+}
+
+void ApplicationState::RequestBackground() noexcept {
+	_backgroundRequested = true;
+}
+
+void ApplicationState::ClearBackgroundRequest() noexcept {
+	_backgroundRequested = false;
+}
+
 bool ApplicationState::BackgroundOnClose() const noexcept {
 	return _backgroundOnClose;
 }

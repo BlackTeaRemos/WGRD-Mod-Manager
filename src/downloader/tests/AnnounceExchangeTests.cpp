@@ -1,5 +1,5 @@
-#include "downloader/announce/AnnounceExchange.h"
-#include "downloader/announce/AnnounceWireCodec.h"
+#include "downloader/announce/Exchange.h"
+#include "downloader/announce/WireCodec.h"
 #include "downloader/announce/PeerAnnounceBudget.h"
 
 #include "domain/interfaces/trust/IAnnounceCatalogue.h"

@@ -1,4 +1,4 @@
-#include "manager/manifest/ManifestCodec.h"
+#include "manager/manifest/Codec.h"
 #include "manager/payload/PayloadPathPolicy.h"
 
 #include "domain/types/distribution/TransportLimits.h"

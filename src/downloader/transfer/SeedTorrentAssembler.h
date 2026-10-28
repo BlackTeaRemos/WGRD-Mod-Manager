@@ -1,8 +1,8 @@
 #pragma once
 
 #include "domain/types/content/ModManifest.h"
-#include "downloader/torrent/build/ChunkSetTorrent.h"
-#include "downloader/torrent/build/TorrentCache.h"
+#include "downloader/torrent/chunkset/build/Torrent.h"
+#include "downloader/torrent/build/Cache.h"
 
 #include <libtorrent/add_torrent_params.hpp>
 

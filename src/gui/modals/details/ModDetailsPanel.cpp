@@ -4,7 +4,7 @@
 #include "gui/design/Tokens.h"
 #include "gui/feedback/InstallStartText.h"
 #include "gui/images/PreviewImages.h"
-#include "gui/modals/ModalSection.h"
+#include "gui/modals/Section.h"
 #include "gui/screens/ScreenToolbar.h"
 
 #include <algorithm>

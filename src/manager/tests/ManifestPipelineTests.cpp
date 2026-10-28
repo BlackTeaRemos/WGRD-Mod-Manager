@@ -1,6 +1,6 @@
 ﻿#include "manager/hash/Blake3Hasher.h"
-#include "manager/manifest/ManifestBuilder.h"
-#include "manager/manifest/ManifestCodec.h"
+#include "manager/manifest/Builder.h"
+#include "manager/manifest/Codec.h"
 #include "manager/payload/PayloadPathPolicy.h"
 #include "manager/publish/ManifestSigner.h"
 #include "manager/publish/PublisherKeyExporter.h"

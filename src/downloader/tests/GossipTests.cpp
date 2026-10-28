@@ -1,4 +1,4 @@
-#include "downloader/announce/AnnounceWireCodec.h"
+#include "downloader/announce/WireCodec.h"
 #include "downloader/transfer/TorrentSession.h"
 #include "downloader/transfer/SessionSettings.h"
 

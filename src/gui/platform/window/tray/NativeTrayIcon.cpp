@@ -23,7 +23,9 @@ bool NativeTrayIcon::Show(const HWND window, const HICON icon) {
 	_visible = Shell_NotifyIconW(NIM_ADD, &_description) != FALSE;
 	if (_visible) {
 		_description.uVersion = NOTIFYICON_VERSION_4;
-		Shell_NotifyIconW(NIM_SETVERSION, &_description);
+		if (Shell_NotifyIconW(NIM_SETVERSION, &_description) == FALSE) {
+			Remove();
+		}
 	}
 	return _visible;
 }
@@ -38,7 +40,7 @@ void NativeTrayIcon::Remove() {
 void NativeTrayIcon::RestoreWindow() {
 	const HWND window = _description.hWnd;
 	Remove();
-	ShowWindow(window, IsZoomed(window) ? SW_SHOWMAXIMIZED : SW_RESTORE);
+	ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
 	SetForegroundWindow(window);
 }
 
@@ -57,6 +59,9 @@ bool NativeTrayIcon::Visible() const {
 }
 
 bool NativeTrayIcon::Handle(const WPARAM position, const LPARAM notification) {
+	if (!_visible || HIWORD(notification) != _description.uID) {
+		return false;
+	}
 	const UINT event = LOWORD(notification);
 	if (event == NIN_SELECT || event == NIN_KEYSELECT || event == WM_LBUTTONDBLCLK) {
 		RestoreWindow();

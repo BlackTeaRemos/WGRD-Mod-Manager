@@ -46,6 +46,7 @@ bool Application::Start(const ApplicationServices& services) {
 	if (_services.windowPreferences != nullptr) {
 		const domain::WindowPreferences preferences = _services.windowPreferences->Load();
 		_state.SetBackgroundOnClose(preferences.backgroundOnClose);
+		_traySuggestionSeen = preferences.traySuggestionSeen;
 		_window.RestorePlacement(preferences);
 	}
 
@@ -54,6 +55,7 @@ bool Application::Start(const ApplicationServices& services) {
 
 	ImGuiIO& io = ImGui::GetIO();
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+	io.ConfigInputTextCursorBlink = true;
 	io.IniFilename = nullptr;
 	io.LogFilename = nullptr;
 
@@ -69,6 +71,9 @@ bool Application::Start(const ApplicationServices& services) {
 		return false;
 	}
 
+	if (_services.diagnostics != nullptr) {
+		_services.diagnostics->Write("startup_stage", "Fonts and input ready");
+	}
 	_dpi.Initialize();
 	_started = true;
 	PreviewImages::Initialize();
@@ -78,6 +83,9 @@ bool Application::Start(const ApplicationServices& services) {
 		return false;
 	}
 
+	if (_services.diagnostics != nullptr) {
+		_services.diagnostics->Write("render_backend", _backend->Name());
+	}
 	_window.SetResizeHandler([this](const std::uint32_t resizedWidth, const std::uint32_t resizedHeight) {
 			_backend->Resize(resizedWidth, resizedHeight);
 			if (!_drawing && _window.Visible()) {
@@ -118,6 +126,7 @@ int Application::Run() {
 			_services.mirror->Poll();
 		}
 
+		_runtimeDiagnostics.Observe(_services, _window);
 		_window.UpdateProgress(_services.install != nullptr ? _services.install->Progress() : domain::InstallProgress{});
 		if (!_window.Visible()) {
 			MsgWaitForMultipleObjectsEx(0, nullptr, 50, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
@@ -161,51 +170,6 @@ void Application::AskGossipOnce_() {
 	_askedGossip = true;
 
 	_services.gossip->RequestGossipRefresh();
-}
-
-void Application::HandleClose_() {
-	if (!_window.CloseRequested() && !_state.ExitRequested()) {
-		return;
-	}
-	const bool explicitExit = _window.ExplicitExitRequested() || _state.ExitRequested();
-	_window.AcknowledgeClose();
-	_state.ClearExitRequest();
-
-	if (_state.BackgroundOnClose() && !explicitExit) {
-		SaveWindow_();
-		_window.Background(true);
-		return;
-	}
-	const bool installing = _services.install != nullptr && _services.install->Progress().Busy();
-	const bool publishing = _services.publish != nullptr && _services.publish->Progress().Busy();
-	const bool updating = _services.updates != nullptr && _services.updates->Status().Busy();
-	if (installing || publishing || updating) {
-		_state.CloseSettings();
-		_state.CloseDetail();
-		_closeDialog.Open();
-		return;
-	}
-	_exitConfirmed = true;
-}
-
-void Application::DrawCloseDialog_() {
-	const WindowCloseChoice choice = _closeDialog.Draw(_state);
-	if ((choice == WindowCloseChoice::KeepOpen || choice == WindowCloseChoice::Background) && _services.gameLocation != nullptr) {
-		_services.gameLocation->CancelSelection();
-	}
-	if (choice == WindowCloseChoice::Background) {
-		SaveWindow_();
-		_window.Background(_state.BackgroundOnClose());
-	} else if (choice == WindowCloseChoice::Exit) {
-		_exitConfirmed = true;
-	}
-}
-
-void Application::SaveWindow_() const {
-	if (_services.windowPreferences != nullptr) {
-		const bool saved = _services.windowPreferences->Save(_window.CapturePlacement(_state.BackgroundOnClose()));
-		(void)saved;
-	}
 }
 
 void Application::SettleTransfers_() {

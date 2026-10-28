@@ -1,8 +1,8 @@
-#include "manager/profile/ProfileCodec.h"
-#include "manager/profile/ProfileNameRule.h"
-#include "manager/profile/ProfileStore.h"
-#include "manager/service/OrderService.h"
-#include "manager/service/ProfileService.h"
+#include "manager/profile/Codec.h"
+#include "manager/profile/NameRule.h"
+#include "manager/profile/Store.h"
+#include "manager/service/order/Service.h"
+#include "manager/service/profile/Service.h"
 
 #include <catch2/catch_test_macros.hpp>
 

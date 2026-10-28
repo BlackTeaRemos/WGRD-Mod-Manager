@@ -1,7 +1,7 @@
-#include "downloader/torrent/build/ChunkSetTorrent.h"
+#include "downloader/torrent/chunkset/build/Torrent.h"
 #include "downloader/torrent/chunkset/ChunkFolderSource.h"
-#include "downloader/torrent/chunkset/ChunkSetLayout.h"
-#include "downloader/torrent/chunkset/ChunkSetMaterialiser.h"
+#include "downloader/torrent/chunkset/Layout.h"
+#include "downloader/torrent/chunkset/Materialiser.h"
 #include "downloader/transfer/SwarmNode.h"
 
 #include "domain/types/content/ModManifest.h"

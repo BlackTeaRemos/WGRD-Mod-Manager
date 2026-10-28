@@ -1,6 +1,6 @@
 #include "manager/publish/AnnounceSigner.h"
 
-#include "manager/announce/AnnounceCodec.h"
+#include "manager/announce/Codec.h"
 
 namespace wgrd::manager {
 AnnounceSigner::AnnounceSigner(

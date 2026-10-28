@@ -1,6 +1,6 @@
 #include "gui/modals/Modals.h"
 
-#include "gui/modals/ModalSurface.h"
+#include "gui/modals/Surface.h"
 
 #include <imgui.h>
 

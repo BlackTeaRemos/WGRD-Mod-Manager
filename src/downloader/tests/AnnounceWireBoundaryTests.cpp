@@ -1,4 +1,4 @@
-#include "downloader/announce/AnnounceWireCodec.h"
+#include "downloader/announce/WireCodec.h"
 
 #include <catch2/catch_test_macros.hpp>
 

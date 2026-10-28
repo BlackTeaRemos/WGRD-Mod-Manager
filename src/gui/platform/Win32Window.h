@@ -29,10 +29,12 @@ public:
 	[[nodiscard]] float Scale() const noexcept;
 	[[nodiscard]] bool Maximized() const;
 	[[nodiscard]] bool Visible() const;
+	[[nodiscard]] bool TrayVisible() const;
 
 	void SetResizeHandler(std::function<void(std::uint32_t, std::uint32_t)> handler);
 	void SetCaptionRegions(RECT dragRegion, RECT maximizeRegion);
 	void Minimize();
+	void Restore();
 	void ToggleMaximize();
 	void Close(bool explicitExit = false);
 	[[nodiscard]] bool CloseRequested() const;

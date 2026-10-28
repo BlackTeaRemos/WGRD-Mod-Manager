@@ -1,6 +1,6 @@
-#include "manager/patcher/PatcherInstaller.h"
-#include "manager/patcher/PatcherMarker.h"
-#include "manager/patcher/PatcherRuntimeVersion.h"
+#include "manager/patcher/Installer.h"
+#include "manager/patcher/Marker.h"
+#include "manager/patcher/RuntimeVersion.h"
 #include "manager/update/GitHubReleaseSource.h"
 
 #include <catch2/catch_test_macros.hpp>

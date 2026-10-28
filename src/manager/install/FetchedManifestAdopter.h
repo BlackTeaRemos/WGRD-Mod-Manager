@@ -5,7 +5,7 @@
 #include "domain/interfaces/trust/IManifestAuthenticator.h"
 #include "domain/types/content/ModManifest.h"
 #include "domain/types/distribution/SignedAnnounce.h"
-#include "manager/manifest/ManifestStore.h"
+#include "manager/manifest/Store.h"
 
 #include <filesystem>
 #include <optional>

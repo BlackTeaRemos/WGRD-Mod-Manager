@@ -1,7 +1,7 @@
-#include "manager/profile/GameProfileScanner.h"
-#include "manager/profile/GameProfileVault.h"
-#include "manager/service/OrderService.h"
-#include "manager/service/ProfileService.h"
+#include "manager/profile/game/Scanner.h"
+#include "manager/profile/game/Vault.h"
+#include "manager/service/order/Service.h"
+#include "manager/service/profile/Service.h"
 
 #include <catch2/catch_test_macros.hpp>
 

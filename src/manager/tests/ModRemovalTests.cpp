@@ -1,6 +1,6 @@
 #include "manager/install/InstalledReleaseStore.h"
-#include "manager/service/ModRemovalService.h"
-#include "manager/service/OrderService.h"
+#include "manager/service/mod-removal/Service.h"
+#include "manager/service/order/Service.h"
 
 #include "domain/interfaces/trust/IAnnounceCatalogue.h"
 

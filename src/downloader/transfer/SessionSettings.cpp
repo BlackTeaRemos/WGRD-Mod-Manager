@@ -10,6 +10,7 @@ namespace wgrd::downloader {
 int SessionSettings::AlertMask_() {
 	constexpr libtorrent::alert_category_t mask =
 			libtorrent::alert_category::status |
+			libtorrent::alert_category::port_mapping |
 			libtorrent::alert_category::dht |
 			libtorrent::alert_category::peer |
 			libtorrent::alert_category::connect |

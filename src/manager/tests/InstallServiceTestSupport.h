@@ -1,6 +1,6 @@
 #pragma once
 
-#include "manager/service/InstallService.h"
+#include "manager/service/install/Service.h"
 
 #include "domain/interfaces/content/IChunkFetcher.h"
 #include "domain/interfaces/content/IChunkSetTorrentBuilder.h"

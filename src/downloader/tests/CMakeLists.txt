@@ -1,5 +1,6 @@
 ﻿wgrd_add_tests(downloader
     SOURCES
+        diagnostics/SwarmDiagnosticsTests.cpp
         AnnounceExchangeTests.cpp
         AnnounceWireBoundaryTests.cpp
         OutstandingWantTrackerTests.cpp

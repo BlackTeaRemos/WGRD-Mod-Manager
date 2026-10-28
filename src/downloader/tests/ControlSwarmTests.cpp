@@ -1,4 +1,4 @@
-#include "downloader/announce/AnnounceWireCodec.h"
+#include "downloader/announce/WireCodec.h"
 #include "downloader/announce/ControlSwarmTorrent.h"
 #include "downloader/announce/OutstandingWantTracker.h"
 #include "downloader/announce/PeerAnnounceBudget.h"

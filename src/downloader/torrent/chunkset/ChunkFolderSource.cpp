@@ -1,6 +1,6 @@
 #include "downloader/torrent/chunkset/ChunkFolderSource.h"
 
-#include "downloader/torrent/chunkset/ChunkSetLayout.h"
+#include "downloader/torrent/chunkset/Layout.h"
 
 #include <fstream>
 #include <utility>

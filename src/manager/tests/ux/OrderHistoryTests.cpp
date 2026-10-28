@@ -1,7 +1,7 @@
 #include "manager/tests/ux/OrderHistoryFixture.h"
 
 #include "manager/order/OrderFileGateway.h"
-#include "manager/service/OrderService.h"
+#include "manager/service/order/Service.h"
 
 #include <catch2/catch_test_macros.hpp>
 

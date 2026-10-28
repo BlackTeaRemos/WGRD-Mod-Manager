@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui/modals/Modals.h"
+#include "gui/application/diagnostics/Observer.h"
 #include "gui/platform/Win32Window.h"
 #include "gui/platform/window/dpi/DpiViewport.h"
 #include "gui/render/IRenderBackend.h"
@@ -42,6 +43,7 @@ private:
 
 	void AskGossipOnce_();
 
+	RuntimeDiagnostics _runtimeDiagnostics;
 	Win32Window _window;
 	DpiViewport _dpi;
 	std::unique_ptr<IRenderBackend> _backend;
@@ -53,6 +55,7 @@ private:
 	Modals _modals;
 	ExitDialog _closeDialog;
 	bool _exitConfirmed = false;
+	bool _traySuggestionSeen = false;
 	ApplicationServices _services;
 	std::uint64_t _seenInstalls = 0;
 	std::uint64_t _seenSettled = 0;

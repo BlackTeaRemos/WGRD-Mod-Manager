@@ -2,20 +2,25 @@
 
 wgrd_add_module(downloader
     SOURCES
-        announce/AnnounceWireCodec.h
-        announce/AnnounceWireCodec.cpp
+        transfer/diagnostics/Metrics.h
+        transfer/diagnostics/Metrics.cpp
+        transfer/session/torrent/Diagnostics.cpp
+        transfer/diagnostics/SwarmDiagnostics.h
+        transfer/diagnostics/SwarmDiagnostics.cpp
+        announce/WireCodec.h
+        announce/WireCodec.cpp
         announce/PeerAnnounceBudget.h
         announce/PeerAnnounceBudget.cpp
         announce/OutstandingWantTracker.h
         announce/OutstandingWantTracker.cpp
-        announce/AnnounceExchange.h
-        announce/AnnounceExchange.cpp
-        announce/AnnounceGossipPeerPlugin.h
-        announce/AnnounceGossipPeerPlugin.cpp
-        announce/AnnounceGossipTorrentPlugin.h
-        announce/AnnounceGossipTorrentPlugin.cpp
-        announce/AnnounceGossipPlugin.h
-        announce/AnnounceGossipPlugin.cpp
+        announce/Exchange.h
+        announce/Exchange.cpp
+        announce/gossip/PeerPlugin.h
+        announce/gossip/PeerPlugin.cpp
+        announce/gossip/TorrentPlugin.h
+        announce/gossip/TorrentPlugin.cpp
+        announce/gossip/Plugin.h
+        announce/gossip/Plugin.cpp
         announce/ControlSwarmTorrent.h
         announce/ControlSwarmTorrent.cpp
         chunk/GearTable.h
@@ -43,26 +48,26 @@ wgrd_add_module(downloader
         storage/SeedStampStore.cpp
         storage/TransferBudget.h
         storage/TransferBudget.cpp
-        storage/StorageBacklog.h
-        storage/StorageBacklog.cpp
-        storage/StorageFaults.h
-        storage/StorageFaults.cpp
-        storage/StorageJobQueue.h
-        storage/StorageJobQueue.cpp
-        torrent/build/TorrentCache.h
-        torrent/build/TorrentCache.cpp
+        storage/Backlog.h
+        storage/Backlog.cpp
+        storage/Faults.h
+        storage/Faults.cpp
+        storage/JobQueue.h
+        storage/JobQueue.cpp
+        torrent/build/Cache.h
+        torrent/build/Cache.cpp
         torrent/build/ChunkMerkleHasher.h
         torrent/build/ChunkMerkleHasher.cpp
-        torrent/build/VirtualChunkSetTorrent.h
-        torrent/build/VirtualChunkSetTorrent.cpp
-        torrent/chunkset/ChunkSetLayout.h
-        torrent/chunkset/ChunkSetLayout.cpp
-        torrent/chunkset/ChunkSetMaterialiser.h
-        torrent/chunkset/ChunkSetMaterialiser.cpp
-        torrent/build/ChunkSetTorrentBuilder.h
-        torrent/build/ChunkSetTorrentBuilder.cpp
-        torrent/build/ChunkSetTorrent.h
-        torrent/build/ChunkSetTorrent.cpp
+        torrent/chunkset/build/VirtualTorrent.h
+        torrent/chunkset/build/VirtualTorrent.cpp
+        torrent/chunkset/Layout.h
+        torrent/chunkset/Layout.cpp
+        torrent/chunkset/Materialiser.h
+        torrent/chunkset/Materialiser.cpp
+        torrent/chunkset/build/Builder.h
+        torrent/chunkset/build/Builder.cpp
+        torrent/chunkset/build/Torrent.h
+        torrent/chunkset/build/Torrent.cpp
         transfer/AlertRouter.h
         transfer/AlertRouter.cpp
         transfer/ControlSwarmStarter.h
@@ -87,6 +92,11 @@ wgrd_add_module(downloader
         transfer/SwarmNode.cpp
         transfer/TorrentSession.h
         transfer/TorrentSession.cpp
+        transfer/session/torrent/Gossip.cpp
+        transfer/session/torrent/Seeding.cpp
+        transfer/session/torrent/Fetch.cpp
+        transfer/session/torrent/Budget.cpp
+        transfer/session/torrent/Polling.cpp
     DEPS
         domain
 )

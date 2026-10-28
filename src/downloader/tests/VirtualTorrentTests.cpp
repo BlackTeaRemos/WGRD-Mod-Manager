@@ -1,8 +1,8 @@
 #include "downloader/storage/ChunkLocator.h"
 #include "downloader/torrent/build/ChunkMerkleHasher.h"
-#include "downloader/torrent/build/ChunkSetTorrent.h"
-#include "downloader/torrent/build/VirtualChunkSetTorrent.h"
-#include "downloader/torrent/chunkset/ChunkSetMaterialiser.h"
+#include "downloader/torrent/chunkset/build/Torrent.h"
+#include "downloader/torrent/chunkset/build/VirtualTorrent.h"
+#include "downloader/torrent/chunkset/Materialiser.h"
 #include "downloader/transfer/SwarmNode.h"
 
 #include "domain/types/content/ChunkFileNaming.h"

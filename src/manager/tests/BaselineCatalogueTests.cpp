@@ -1,6 +1,6 @@
-#include "manager/baseline/BaselineChunkCatalogue.h"
-#include "manager/baseline/records/BaselineRecordCodec.h"
-#include "manager/baseline/records/BaselineRecordStore.h"
+#include "manager/baseline/ChunkCatalogue.h"
+#include "manager/baseline/records/Codec.h"
+#include "manager/baseline/records/Store.h"
 #include "manager/hash/Blake3Hasher.h"
 
 #include <catch2/catch_test_macros.hpp>

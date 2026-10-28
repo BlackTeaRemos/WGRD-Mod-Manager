@@ -1,4 +1,4 @@
-#include "gui/screens/catalog/CatalogQuery.h"
+#include "gui/screens/catalog/Query.h"
 
 #include <catch2/catch_test_macros.hpp>
 

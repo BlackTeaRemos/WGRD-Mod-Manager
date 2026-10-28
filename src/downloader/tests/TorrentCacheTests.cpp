@@ -1,4 +1,4 @@
-#include "downloader/torrent/build/TorrentCache.h"
+#include "downloader/torrent/build/Cache.h"
 
 #include <catch2/catch_test_macros.hpp>
 

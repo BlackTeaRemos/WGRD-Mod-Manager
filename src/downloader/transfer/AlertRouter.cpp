@@ -16,15 +16,6 @@ AlertOutcome AlertRouter::Route(
 	};
 
 	for (const libtorrent::alert* const entry : alerts) {
-		if (const auto* const stats = libtorrent::alert_cast<libtorrent::dht_stats_alert>(entry)) {
-			std::uint64_t nodes = 0;
-			for (const libtorrent::dht_routing_bucket& bucket : stats->routing_table) {
-				nodes += static_cast<std::uint64_t>(bucket.num_nodes);
-			}
-			outcome.dhtNodes = nodes;
-			continue;
-		}
-
 		if (const auto* const replied =
 				libtorrent::alert_cast<libtorrent::tracker_reply_alert>(entry)) {
 			outcome.trackerReplies += 1;
@@ -35,7 +26,7 @@ AlertOutcome AlertRouter::Route(
 		if (const auto* const trackerFailed =
 				libtorrent::alert_cast<libtorrent::tracker_error_alert>(entry)) {
 			outcome.trackerFailures += 1;
-			outcome.lastTrackerError = trackerFailed->error.message();
+			outcome.lastTrackerError = trackerFailed->message();
 			continue;
 		}
 

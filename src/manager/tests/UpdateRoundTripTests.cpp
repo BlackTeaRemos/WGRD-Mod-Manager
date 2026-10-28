@@ -2,7 +2,7 @@
 #include "manager/install/ContentInstaller.h"
 #include "manager/install/EmptyChunkCatalogue.h"
 #include "manager/install/ManifestDiffer.h"
-#include "manager/manifest/ManifestBuilder.h"
+#include "manager/manifest/Builder.h"
 #include "manager/payload/PayloadPathPolicy.h"
 
 #include "domain/interfaces/content/IChunkSource.h"

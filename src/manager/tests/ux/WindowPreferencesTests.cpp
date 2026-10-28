@@ -19,6 +19,8 @@ TEST_CASE("window preferences stay portable") {
 		preferences.positioned = true;
 		preferences.maximized = true;
 		preferences.backgroundOnClose = true;
+		preferences.traySuggestionSeen = true;
+		preferences.deckPreparationSeen = true;
 		REQUIRE(store.Save(preferences));
 		const auto restored = store.Load();
 		REQUIRE(restored.left == -1200);
@@ -26,6 +28,8 @@ TEST_CASE("window preferences stay portable") {
 		REQUIRE(restored.dpi == 144);
 		REQUIRE(restored.maximized);
 		REQUIRE(restored.backgroundOnClose);
+		REQUIRE(restored.traySuggestionSeen);
+		REQUIRE(restored.deckPreparationSeen);
 	}
 
 	SECTION("invalid data uses defaults") {

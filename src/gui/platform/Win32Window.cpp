@@ -116,6 +116,10 @@ bool Win32Window::Visible() const {
 	return IsWindowVisible(_handle) && !IsIconic(_handle);
 }
 
+bool Win32Window::TrayVisible() const {
+	return _tray.Visible();
+}
+
 void Win32Window::SetResizeHandler(std::function<void(std::uint32_t, std::uint32_t)> handler) {
 	_onResize = std::move(handler);
 }
@@ -132,6 +136,15 @@ void Win32Window::SetCaptionRegions(const RECT dragRegion, const RECT maximizeRe
 
 void Win32Window::Minimize() {
 	ShowWindow(_handle, SW_MINIMIZE);
+}
+
+void Win32Window::Restore() {
+	if (_tray.Visible()) {
+		_tray.RestoreWindow();
+		return;
+	}
+	ShowWindow(_handle, IsIconic(_handle) ? SW_RESTORE : SW_SHOW);
+	SetForegroundWindow(_handle);
 }
 
 void Win32Window::ToggleMaximize() {

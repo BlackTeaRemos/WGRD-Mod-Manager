@@ -1,13 +1,13 @@
 #include "domain/interfaces/content/IContentChunker.h"
 #include "domain/rules/BaselinePackLayout.h"
-#include "manager/baseline/BaselineIndexService.h"
-#include "manager/baseline/records/BaselineRecordStore.h"
+#include "manager/baseline/IndexService.h"
+#include "manager/baseline/records/Store.h"
 #include "manager/hash/Blake3Hasher.h"
 #include "manager/install/ContentInstaller.h"
 #include "manager/install/ManifestDiffer.h"
 #include "manager/install/InstallPlanner.h"
 #include "manager/install/FetchPlanner.h"
-#include "manager/manifest/ManifestBuilder.h"
+#include "manager/manifest/Builder.h"
 #include "manager/payload/PayloadPathPolicy.h"
 
 #include <catch2/catch_test_macros.hpp>

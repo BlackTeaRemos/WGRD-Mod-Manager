@@ -3,32 +3,33 @@
 
 #include <utility>
 #include "domain/BuildInfo.h"
+#include "manager/diagnostics/RunLog.h"
 #include "downloader/chunk/FastCdcChunker.h"
-#include "downloader/torrent/build/ChunkSetTorrentBuilder.h"
+#include "downloader/torrent/chunkset/build/Builder.h"
 #include "downloader/transfer/TorrentSession.h"
 #include "gui/Application.h"
 #include "gui/platform/Win32FilePicker.h"
 #include "gui/platform/Win32UriLauncher.h"
-#include "manager/announce/AnnounceReceiver.h"
-#include "manager/baseline/BaselineIndexService.h"
+#include "manager/announce/Receiver.h"
+#include "manager/baseline/IndexService.h"
 #include "manager/environment/GameLocator.h"
 #include "manager/preferences/PortableWindowPreferences.h"
 #include "manager/order/OrderFileIdentity.h"
 #include "manager/hash/Blake3Hasher.h"
-#include "manager/manifest/ManifestBuilder.h"
-#include "manager/manifest/ManifestCodec.h"
+#include "manager/manifest/Builder.h"
+#include "manager/manifest/Codec.h"
 #include "manager/payload/PayloadPathPolicy.h"
-#include "manager/service/CatalogService.h"
-#include "manager/service/InstallService.h"
-#include "manager/service/MirrorService.h"
-#include "manager/service/ModRemovalService.h"
-#include "manager/service/OrderService.h"
-#include "manager/profile/SteamUserdataLocator.h"
-#include "manager/service/ProfileService.h"
-#include "manager/service/PublishService.h"
-#include "manager/service/PatcherService.h"
-#include "manager/service/RegistryUpdateService.h"
-#include "manager/service/UpdateService.h"
+#include "manager/service/catalog/Service.h"
+#include "manager/service/install/Service.h"
+#include "manager/service/mirror/Service.h"
+#include "manager/service/mod-removal/Service.h"
+#include "manager/service/order/Service.h"
+#include "manager/profile/steam/UserdataLocator.h"
+#include "manager/service/profile/Service.h"
+#include "manager/service/publish/Service.h"
+#include "manager/service/patcher/Service.h"
+#include "manager/service/registry-update/Service.h"
+#include "manager/service/update/Service.h"
 #include "manager/trust/DirectoryKeyRegistry.h"
 #include "manager/trust/ManifestAuthenticator.h"
 #include "manager/update/ExecutableSwapper.h"
@@ -87,7 +88,12 @@ int ManagerSession::Run() {
 	                                            ? installation->modsDirectory
 	                                            : std::filesystem::current_path();
 
-	wgrd::downloader::TorrentSession swarm(swarmSavePath);
+	wgrd::manager::RunLog diagnosticLog(swarmSavePath / DATA_FOLDER / "logs");
+	diagnosticLog.Write("application_version", wgrd::domain::build::VERSION);
+	diagnosticLog.Write("application_commit", wgrd::domain::build::COMMIT);
+	diagnosticLog.Write("game_selected", installation ? "true" : "false");
+	wgrd::downloader::TorrentSession swarm(swarmSavePath,
+		std::string(wgrd::downloader::TorrentSession::PUBLIC_INTERFACES), true, &diagnosticLog);
 
 	if (installation) {
 		const std::filesystem::path dataDirectory = installation->modsDirectory / DATA_FOLDER;
@@ -238,18 +244,23 @@ int ManagerSession::Run() {
 		.baseline = baselineIndex.get(),
 		.paths = &pathActions,
 		.gameLocation = _location,
-		.orderIdentity = orderIdentity.get()
+		.orderIdentity = orderIdentity.get(),
+		.diagnostics = &diagnosticLog
 	};
 
 	wgrd::gui::Application application;
 
 	if (!application.Start(services)) {
+		diagnosticLog.Write("startup_failed", "Application initialization failed");
 		return 1;
 	}
 
 	filePicker.SetOwner(application.WindowHandle());
 	pathActions.SetOwner(application.WindowHandle());
 
-	return application.Run();
+	diagnosticLog.Write("startup_complete", "Application ready");
+	const int result = application.Run();
+	diagnosticLog.Write("run_returned", std::to_string(result));
+	return result;
 }
 }
