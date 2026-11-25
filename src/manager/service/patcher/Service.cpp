@@ -37,6 +37,7 @@ void PatcherService::RefreshPresence_() {
 	const std::scoped_lock lock(_guard);
 
 	_status.present = PatcherInstaller::Installed(_gameRoot);
+	_status.layeredReady = PatcherInstaller::LayeredInstalled(_gameRoot);
 	_status.installedTag = _marker.Read();
 	_status.runtimeStamp = PatcherRuntimeVersion::Read(
 		_gameRoot / std::string(PatcherInstaller::MODS_FOLDER)
@@ -89,17 +90,30 @@ void PatcherService::RunCheck_() {
 		return;
 	}
 
+	const auto composer = _source.Latest(_repository, COMPOSER_ASSET);
+	if (!composer.has_value() && composer.error() != ReleaseLookupError::AssetMissing) {
+		Publish_(domain::UpdatePhase::Failed, "composer lookup failed");
+		return;
+	}
+	if (composer.has_value() && composer->tag != latest->tag) {
+		Publish_(domain::UpdatePhase::Failed, "runtime releases differ");
+		return;
+	}
+
 	const std::scoped_lock lock(_guard);
 
+	_composerAvailable = composer.has_value() ? std::optional<ReleaseDescription>(*composer) : std::nullopt;
 	_available = *latest;
 	_status.latestTag = latest->tag;
 	_status.present = PatcherInstaller::Installed(_gameRoot);
+	_status.layeredReady = PatcherInstaller::LayeredInstalled(_gameRoot);
 	_status.installedTag = _marker.Read();
 	_status.runtimeStamp = PatcherRuntimeVersion::Read(
 		_gameRoot / std::string(PatcherInstaller::MODS_FOLDER)
 	);
 
-	const bool current = _status.present && _status.installedTag == latest->tag;
+	const bool current = _status.present && _status.installedTag == latest->tag
+		&& (!_composerAvailable.has_value() || _status.layeredReady);
 
 	_status.phase = current ? domain::UpdatePhase::UpToDate : domain::UpdatePhase::Available;
 	_status.message = current
@@ -125,9 +139,11 @@ void PatcherService::Install() {
 
 void PatcherService::RunInstall_() {
 	std::optional<ReleaseDescription> target;
+	std::optional<ReleaseDescription> composer;
 	{
 		const std::scoped_lock lock(_guard);
 		target = _available;
+		composer = _composerAvailable;
 	}
 
 	if (!target.has_value()) {
@@ -157,7 +173,22 @@ void PatcherService::RunInstall_() {
 		return;
 	}
 
-	const auto installed = PatcherInstaller::Install(_gameRoot, staged);
+	std::filesystem::path stagedComposer;
+	if (composer.has_value()) {
+		stagedComposer = _dataDirectory / std::string(COMPOSER_STAGED);
+		const auto received = _client.Download(composer->assetUrl, stagedComposer, HttpsClient::PAYLOAD_LIMIT);
+		if (!received.has_value() || (composer->assetBytes != 0 && *received != composer->assetBytes)) {
+			std::filesystem::remove(staged, failure);
+			std::filesystem::remove(stagedComposer, failure);
+			Publish_(domain::UpdatePhase::Failed, "composer download failed");
+			return;
+		}
+	}
+
+	const auto installed = PatcherInstaller::Install(_gameRoot, staged, stagedComposer);
+	if (!stagedComposer.empty()) {
+		std::filesystem::remove(stagedComposer, failure);
+	}
 
 	std::filesystem::remove(staged, failure);
 
@@ -172,6 +203,7 @@ void PatcherService::RunInstall_() {
 	const std::scoped_lock lock(_guard);
 
 	_status.present = true;
+	_status.layeredReady = PatcherInstaller::LayeredInstalled(_gameRoot);
 	_status.installedTag = target->tag;
 	_status.phase = domain::UpdatePhase::UpToDate;
 	_status.message = std::string(text::PATCHER_INSTALLED);

@@ -6,7 +6,7 @@
 
 namespace wgrd::domain {
 enum class AnnotationCategory {
-	FolderAbsent
+	FolderAbsent, DeliveryUnsupported, DeliveryIsolation, LayerLimit
 };
 
 enum class AnnotationSeverity {

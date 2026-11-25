@@ -134,6 +134,17 @@ std::expected<std::string, domain::PayloadPathError> PayloadPathPolicy::Normalis
 		return normalised;
 	}
 
+	if (components.size() == 1 && ToUpper_(leaf) == "TOWSELECT.RULES.BIN") {
+		return std::string("towselect.rules.bin");
+	}
+
+	if (ToUpper_(leaf).ends_with(".NDFD")) {
+		if (components.size() < 2 || ToUpper_(components.front()) != "NDF" || leaf.size() <= 5) {
+			return std::unexpected(domain::PayloadPathError::ExtensionNotAllowed);
+		}
+		return normalised;
+	}
+
 	if (!HasPayloadExtension_(leaf)) {
 		return std::unexpected(domain::PayloadPathError::ExtensionNotAllowed);
 	}

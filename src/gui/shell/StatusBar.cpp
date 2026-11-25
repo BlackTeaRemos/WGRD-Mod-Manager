@@ -143,6 +143,20 @@ void StatusBar::Draw(const ImVec2 origin, const float width, ApplicationState& s
 		message = status.message;
 		tone = status.phase == domain::UpdatePhase::Failed ? tokens::FAILURE : tone;
 	}
+	if (services.order != nullptr && services.patcher != nullptr
+		&& !services.patcher->Status().layeredReady && !services.patcher->Status().Busy()
+		&& services.patcher->Status().phase != domain::UpdatePhase::Failed) {
+		const auto& order = services.order->Current();
+		const bool layered = std::ranges::any_of(order.entries, [&](const domain::OrderEntryView& entry) {
+			return entry.enabled && std::ranges::any_of(order.installed, [&](const domain::InstalledMod& mod) {
+				return mod.folder == entry.folder && mod.metadata.delivery == domain::ModDelivery::Layered;
+			});
+		});
+		if (layered) {
+			message = "Layered runtime update required";
+			tone = tokens::ADVISORY;
+		}
+	}
 	if (services.order == nullptr) {
 		message = "Game folder missing";
 		tone = tokens::FAILURE;

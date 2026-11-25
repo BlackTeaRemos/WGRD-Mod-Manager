@@ -1,0 +1,127 @@
+#pragma once
+
+#include <Windows.h>
+
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <string_view>
+#include <vector>
+
+namespace wgrd::manager {
+class PatcherImage {
+public:
+    static bool SupportsLayered(const std::filesystem::path& path) {
+        const auto image = Read_(path);
+        if (!image || image->_file.Machine != IMAGE_FILE_MACHINE_I386
+            || image->_file.SizeOfOptionalHeader < sizeof(IMAGE_OPTIONAL_HEADER32)) {
+            return false;
+        }
+        const auto optional = image->At_<IMAGE_OPTIONAL_HEADER32>(image->_optionalOffset);
+        if (!optional || optional->Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC
+            || optional->NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_EXPORT) {
+            return false;
+        }
+        const auto directory = optional->DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+        const auto exportOffset = image->Offset_(directory.VirtualAddress, sizeof(IMAGE_EXPORT_DIRECTORY));
+        const auto exports = exportOffset ? image->At_<IMAGE_EXPORT_DIRECTORY>(*exportOffset) : std::nullopt;
+        if (!exports || exports->NumberOfNames > 65536) {
+            return false;
+        }
+        const auto names = image->Offset_(exports->AddressOfNames,
+            static_cast<std::size_t>(exports->NumberOfNames) * sizeof(DWORD));
+        if (!names) {
+            return false;
+        }
+        constexpr std::string_view CAPABILITY = "WrgLayeredDeliveryVersion";
+        for (DWORD index = 0; index < exports->NumberOfNames; ++index) {
+            const auto rva = image->At_<DWORD>(*names + static_cast<std::size_t>(index) * sizeof(DWORD));
+            const auto offset = rva ? image->Offset_(*rva, CAPABILITY.size() + 1) : std::nullopt;
+            if (offset && std::memcmp(image->_bytes.data() + *offset, CAPABILITY.data(), CAPABILITY.size()) == 0
+                && image->_bytes[*offset + CAPABILITY.size()] == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static bool IsComposer(const std::filesystem::path& path) {
+        const auto image = Read_(path);
+        if (!image || image->_file.Machine != IMAGE_FILE_MACHINE_AMD64
+            || (image->_file.Characteristics & IMAGE_FILE_DLL)) {
+            return false;
+        }
+        const auto magic = image->At_<WORD>(image->_optionalOffset);
+        return magic && *magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC;
+    }
+
+private:
+    template<class T>
+    std::optional<T> At_(const std::size_t offset) const {
+        if (offset > _bytes.size() || sizeof(T) > _bytes.size() - offset) {
+            return std::nullopt;
+        }
+        T value{};
+        std::memcpy(&value, _bytes.data() + offset, sizeof(value));
+        return value;
+    }
+
+    std::optional<std::size_t> Offset_(const DWORD rva, const std::size_t size) const {
+        for (std::size_t index = 0; index < _file.NumberOfSections; ++index) {
+            const auto section = At_<IMAGE_SECTION_HEADER>(_optionalOffset + _file.SizeOfOptionalHeader
+                + index * sizeof(IMAGE_SECTION_HEADER));
+            if (!section || rva < section->VirtualAddress) {
+                continue;
+            }
+            const std::size_t delta = static_cast<std::size_t>(rva - section->VirtualAddress);
+            if (delta > section->SizeOfRawData || size > section->SizeOfRawData - delta) {
+                continue;
+            }
+            const std::size_t offset = static_cast<std::size_t>(section->PointerToRawData) + delta;
+            if (offset <= _bytes.size() && size <= _bytes.size() - offset) {
+                return offset;
+            }
+        }
+        return std::nullopt;
+    }
+
+    static std::optional<PatcherImage> Read_(const std::filesystem::path& path) {
+        std::ifstream input(path, std::ios::binary | std::ios::ate);
+        if (!input) {
+            return std::nullopt;
+        }
+        const auto size = input.tellg();
+        if (size <= 0 || size > 64 * 1024 * 1024) {
+            return std::nullopt;
+        }
+        PatcherImage image;
+        image._bytes.resize(static_cast<std::size_t>(size));
+        input.seekg(0);
+        if (!input.read(reinterpret_cast<char*>(image._bytes.data()), static_cast<std::streamsize>(size))) {
+            return std::nullopt;
+        }
+        const auto dos = image.At_<IMAGE_DOS_HEADER>(0);
+        if (!dos || dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0) {
+            return std::nullopt;
+        }
+        const auto signature = image.At_<DWORD>(static_cast<std::size_t>(dos->e_lfanew));
+        const auto file = image.At_<IMAGE_FILE_HEADER>(static_cast<std::size_t>(dos->e_lfanew) + sizeof(DWORD));
+        if (!signature || *signature != IMAGE_NT_SIGNATURE || !file || !file->NumberOfSections
+            || file->NumberOfSections > 96 || !(file->Characteristics & IMAGE_FILE_EXECUTABLE_IMAGE)) {
+            return std::nullopt;
+        }
+        image._file = *file;
+        image._optionalOffset = static_cast<std::size_t>(dos->e_lfanew) + sizeof(DWORD) + sizeof(IMAGE_FILE_HEADER);
+        if (image._optionalOffset > image._bytes.size()
+            || image._file.SizeOfOptionalHeader > image._bytes.size() - image._optionalOffset) {
+            return std::nullopt;
+        }
+        return image;
+    }
+
+    std::vector<unsigned char> _bytes;
+    IMAGE_FILE_HEADER _file{};
+    std::size_t _optionalOffset = 0;
+};
+}

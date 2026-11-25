@@ -17,6 +17,8 @@ class PatcherService final : public domain::IPatcherService {
 public:
 	static constexpr std::string_view ASSET_NAME = "version.dll";
 	static constexpr std::string_view STAGED_NAME = "version.dll.staged";
+	static constexpr std::string_view COMPOSER_ASSET = "wgrd-ndf-compose.exe";
+	static constexpr std::string_view COMPOSER_STAGED = "wgrd-ndf-compose.exe.staged";
 
 	PatcherService(
 		std::string repository,
@@ -57,6 +59,7 @@ private:
 	mutable std::mutex _guard;
 	domain::PatcherStatus _status;
 	std::optional<ReleaseDescription> _available;
+	std::optional<ReleaseDescription> _composerAvailable;
 
 	std::thread _worker;
 	std::atomic<bool> _busy;

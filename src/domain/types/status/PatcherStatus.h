@@ -12,6 +12,7 @@ struct PatcherStatus {
 	std::string runtimeStamp;
 	std::string latestTag;
 	std::string message;
+	bool layeredReady = false;
 
 	[[nodiscard]] bool Busy() const {
 		return phase == UpdatePhase::Checking || phase == UpdatePhase::Downloading;

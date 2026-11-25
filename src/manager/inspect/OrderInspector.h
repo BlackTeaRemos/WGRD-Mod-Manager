@@ -14,7 +14,7 @@ public:
 	) const override;
 
 private:
-	static bool IsInstalled_(
+	static const domain::InstalledMod* FindInstalled_(
 		std::span<const domain::InstalledMod> installed,
 		const domain::InstallFolder& folder
 	) noexcept;

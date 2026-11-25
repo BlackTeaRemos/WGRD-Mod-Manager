@@ -10,7 +10,7 @@ namespace wgrd::manager {
 class ModMetadataReader {
 public:
 	static constexpr std::string_view FILE_NAME = "mod.json";
-	static constexpr std::uint64_t MAXIMUM_BYTES = 256 * 1024;
+	static constexpr std::uint64_t MAXIMUM_BYTES = 1024 * 1024;
 	static constexpr std::size_t FIELD_LIMIT = 4096;
 
 	[[nodiscard]] static domain::ModMetadata Read(const std::filesystem::path& modDirectory);

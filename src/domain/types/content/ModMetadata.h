@@ -4,6 +4,10 @@
 #include <string>
 
 namespace wgrd::domain {
+enum class ModDelivery {
+	Current, Layered, Unsupported
+};
+
 struct ModMetadata {
 	bool present = false;
 	std::string name;
@@ -13,6 +17,8 @@ struct ModMetadata {
 	std::string builtFromRevision;
 	std::string createdWith;
 	std::size_t packCount = 0;
+	ModDelivery delivery = ModDelivery::Current;
+	std::string tier;
 
 	bool operator==(const ModMetadata& other) const = default;
 };

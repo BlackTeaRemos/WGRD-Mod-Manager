@@ -1,4 +1,5 @@
 #include "manager/patcher/Installer.h"
+#include "manager/patcher/PatcherImage.h"
 
 #include <Windows.h>
 
@@ -29,6 +30,11 @@ bool PatcherInstaller::Installed(const std::filesystem::path& gameRoot) {
 	return std::filesystem::is_regular_file(ProxyPathIn(gameRoot), failure) && !failure;
 }
 
+bool PatcherInstaller::LayeredInstalled(const std::filesystem::path& gameRoot) {
+	return PatcherImage::SupportsLayered(ProxyPathIn(gameRoot))
+		&& PatcherImage::IsComposer(gameRoot / std::string(COMPOSER_NAME));
+}
+
 std::filesystem::path PatcherInstaller::SystemLibrary() {
 	const std::filesystem::path windows = WindowsDirectory();
 	if (windows.empty()) {
@@ -54,7 +60,8 @@ std::filesystem::path PatcherInstaller::SystemLibrary() {
 
 std::expected<void, PatcherInstallError> PatcherInstaller::Install(
 	const std::filesystem::path& gameRoot,
-	const std::filesystem::path& stagedProxy
+	const std::filesystem::path& stagedProxy,
+	const std::filesystem::path& stagedComposer
 ) {
 	std::error_code failure;
 
@@ -70,6 +77,15 @@ std::expected<void, PatcherInstallError> PatcherInstaller::Install(
 
 	if (std::filesystem::file_size(stagedProxy, failure) == 0 || failure) {
 		return std::unexpected(PatcherInstallError::StagedEmpty);
+	}
+
+	if (!stagedComposer.empty()) {
+		if (!PatcherImage::IsComposer(stagedComposer)) {
+			return std::unexpected(PatcherInstallError::ComposerInvalid);
+		}
+		if (!PatcherImage::SupportsLayered(stagedProxy)) {
+			return std::unexpected(PatcherInstallError::LayeredProxyRequired);
+		}
 	}
 
 	const std::filesystem::path system = SystemLibrary();
@@ -91,6 +107,14 @@ std::expected<void, PatcherInstallError> PatcherInstaller::Install(
 	}
 
 	failure.clear();
+
+	if (!stagedComposer.empty()) {
+		std::filesystem::copy_file(stagedComposer, gameRoot / std::string(COMPOSER_NAME),
+			std::filesystem::copy_options::overwrite_existing, failure);
+		if (failure) {
+			return std::unexpected(PatcherInstallError::ComposerWriteFailed);
+		}
+	}
 
 	std::filesystem::copy_file(
 		stagedProxy,
