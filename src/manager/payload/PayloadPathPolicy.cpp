@@ -134,8 +134,13 @@ std::expected<std::string, domain::PayloadPathError> PayloadPathPolicy::Normalis
 		return normalised;
 	}
 
-	if (components.size() == 1 && ToUpper_(leaf) == "TOWSELECT.RULES.BIN") {
-		return std::string("towselect.rules.bin");
+	if (components.size() == 1) {
+		if (ToUpper_(leaf) == "TOWSELECT.RULES.BIN") {
+			return std::string("towselect.rules.bin");
+		}
+		if (ToUpper_(leaf) == "INTERFACE.RULES.BIN") {
+			return std::string("interface.rules.bin");
+		}
 	}
 
 	if (ToUpper_(leaf).ends_with(".NDFD")) {
