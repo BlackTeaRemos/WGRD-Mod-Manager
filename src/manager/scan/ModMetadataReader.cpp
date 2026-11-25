@@ -70,7 +70,7 @@ domain::ModMetadata ModMetadataReader::Read(const std::filesystem::path& modDire
 			&& parsed.at("ndf").contains("format") && parsed.at("ndf").at("format") == 1
 			&& parsed.at("ndf").contains("documents") && parsed.at("ndf").at("documents").is_array();
 		metadata.delivery = tierValid && layerValid ? domain::ModDelivery::Layered : domain::ModDelivery::Unsupported;
-	} else if ((!delivery.empty() && delivery != "append")
+	} else if ((!delivery.empty() && delivery != "append" && delivery != "replace")
 		|| (parsed.contains("delivery") && !parsed.at("delivery").is_string())) {
 		metadata.delivery = domain::ModDelivery::Unsupported;
 	}
