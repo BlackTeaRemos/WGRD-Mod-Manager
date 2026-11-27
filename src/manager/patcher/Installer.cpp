@@ -77,7 +77,9 @@ std::expected<void, PatcherInstallError> PatcherInstaller::Install(
         return std::unexpected(PatcherInstallError::StagedEmpty);
     }
 
-    if (LayeredInstalled(gameRoot) && !PatcherImage::SupportsLayered(stagedProxy)) {
+    if ((LayeredInstalled(gameRoot) && !PatcherImage::SupportsLayered(stagedProxy))
+        || (PatcherImage::SupportsDocumentRuntime(ProxyPathIn(gameRoot))
+            && !PatcherImage::SupportsDocumentRuntime(stagedProxy))) {
         return std::unexpected(PatcherInstallError::LayeredProxyRequired);
     }
 

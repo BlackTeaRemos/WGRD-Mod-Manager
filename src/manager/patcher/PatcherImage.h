@@ -4,6 +4,8 @@
 
 #include <cstring>
 #include <filesystem>
+#include <initializer_list>
+#include <set>
 #include <fstream>
 #include <optional>
 #include <string_view>
@@ -13,6 +15,17 @@ namespace wgrd::manager {
 class PatcherImage {
 public:
     static bool SupportsLayered(const std::filesystem::path& path) {
+        return SupportsExports(path, {"WrgInProcessNdfRuntimeV1"});
+    }
+
+    static bool SupportsDocumentRuntime(const std::filesystem::path& path) {
+        return SupportsExports(path, {"WrgInProcessNdfRuntimeV1", "WrgNdfResolveDocumentV1",
+            "WrgNdfReleaseBufferV1", "WrgNdfReadDocumentV1", "WrgNdfPlanAdmissionV1"});
+    }
+
+private:
+    static bool SupportsExports(const std::filesystem::path& path,
+        std::initializer_list<std::string_view> required) {
         const auto image = Read_(path);
         if (!image || image->_file.Machine != IMAGE_FILE_MACHINE_I386
             || !(image->_file.Characteristics & IMAGE_FILE_DLL)
@@ -35,19 +48,24 @@ public:
         if (!names) {
             return false;
         }
-        constexpr std::string_view CAPABILITY = "WrgInProcessNdfRuntimeV1";
-        for (DWORD index = 0; index < exports->NumberOfNames; ++index) {
+        std::set<std::string_view> pending(required);
+        for (DWORD index = 0; index < exports->NumberOfNames && !pending.empty(); ++index) {
             const auto rva = image->At_<DWORD>(*names + static_cast<std::size_t>(index) * sizeof(DWORD));
-            const auto offset = rva ? image->Offset_(*rva, CAPABILITY.size() + 1) : std::nullopt;
-            if (offset && std::memcmp(image->_bytes.data() + *offset, CAPABILITY.data(), CAPABILITY.size()) == 0
-                && image->_bytes[*offset + CAPABILITY.size()] == 0) {
-                return true;
+            if (!rva) {
+                return false;
+            }
+            for (auto capability = pending.begin(); capability != pending.end(); ++capability) {
+                const auto offset = image->Offset_(*rva, capability->size() + 1);
+                if (offset && std::memcmp(image->_bytes.data() + *offset, capability->data(), capability->size()) == 0
+                    && image->_bytes[*offset + capability->size()] == 0) {
+                    pending.erase(capability);
+                    break;
+                }
             }
         }
-        return false;
+        return pending.empty();
     }
 
-private:
     template<class T>
     std::optional<T> At_(const std::size_t offset) const {
         if (offset > _bytes.size() || sizeof(T) > _bytes.size() - offset) {
