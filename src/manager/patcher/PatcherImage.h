@@ -23,6 +23,12 @@ public:
             "WrgNdfReleaseBufferV1", "WrgNdfReadDocumentV1", "WrgNdfPlanAdmissionV1"});
     }
 
+    static bool SupportsNativeLoadBridge(const std::filesystem::path& path) {
+        return SupportsExports(path, {"WrgInProcessNdfRuntimeV1", "WrgNdfResolveDocumentV1",
+            "WrgNdfReleaseBufferV1", "WrgNdfReadDocumentV1", "WrgNdfPlanAdmissionV1",
+            "WrgNdfInstallNativeHooksV1", "WrgNdfSelectLoadDocumentV1"});
+    }
+
 private:
     static bool SupportsExports(const std::filesystem::path& path,
         std::initializer_list<std::string_view> required) {
