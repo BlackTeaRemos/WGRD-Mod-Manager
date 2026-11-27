@@ -15,6 +15,7 @@ public:
     static bool SupportsLayered(const std::filesystem::path& path) {
         const auto image = Read_(path);
         if (!image || image->_file.Machine != IMAGE_FILE_MACHINE_I386
+            || !(image->_file.Characteristics & IMAGE_FILE_DLL)
             || image->_file.SizeOfOptionalHeader < sizeof(IMAGE_OPTIONAL_HEADER32)) {
             return false;
         }
@@ -34,7 +35,7 @@ public:
         if (!names) {
             return false;
         }
-        constexpr std::string_view CAPABILITY = "WrgLayeredDeliveryVersion";
+        constexpr std::string_view CAPABILITY = "WrgInProcessNdfRuntimeV1";
         for (DWORD index = 0; index < exports->NumberOfNames; ++index) {
             const auto rva = image->At_<DWORD>(*names + static_cast<std::size_t>(index) * sizeof(DWORD));
             const auto offset = rva ? image->Offset_(*rva, CAPABILITY.size() + 1) : std::nullopt;
@@ -44,16 +45,6 @@ public:
             }
         }
         return false;
-    }
-
-    static bool IsComposer(const std::filesystem::path& path) {
-        const auto image = Read_(path);
-        if (!image || image->_file.Machine != IMAGE_FILE_MACHINE_AMD64
-            || (image->_file.Characteristics & IMAGE_FILE_DLL)) {
-            return false;
-        }
-        const auto magic = image->At_<WORD>(image->_optionalOffset);
-        return magic && *magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC;
     }
 
 private:
