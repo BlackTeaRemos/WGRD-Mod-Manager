@@ -21,6 +21,7 @@ enum class ProfileError {
 	, Unwritable
 	, Unreadable
 	, ApplyFailed
+	, RollbackFailed
 	, GameProfileMissing
 	, GameProfileRejected
 	, DefaultProtected

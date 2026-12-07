@@ -32,7 +32,17 @@ public:
 		const std::filesystem::path& live
 	);
 
+	[[nodiscard]] static std::expected<void, GameProfileVaultError> Rollback(
+        const std::filesystem::path& live,
+        bool hadLive
+    );
+
 private:
+    [[nodiscard]] static std::expected<void, GameProfileVaultError> Copy_(
+        const std::filesystem::path& source,
+        const std::filesystem::path& destination
+    );
+
 	[[nodiscard]] static std::expected<void, GameProfileVaultError> Verify_(
 		const std::filesystem::path& source
 	);

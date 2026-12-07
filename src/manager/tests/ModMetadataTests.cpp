@@ -1,6 +1,7 @@
 #include "manager/scan/ModMetadataReader.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <nlohmann/json.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -33,8 +34,35 @@ private:
 	std::filesystem::path _path;
 };
 
-void WriteManifest(const std::filesystem::path& folder, const std::string& contents) {
-	std::ofstream output(folder / "mod.json", std::ios::binary | std::ios::trunc);
+nlohmann::json LayeredManifest(const std::uint32_t format = 1) {
+    nlohmann::json manifest{
+        {"delivery", "layered"},
+        {"tier", "131595"},
+        {"packs", nlohmann::json::array()},
+        {"ndf", {
+            {"format", format},
+            {"mod_id", "layer"},
+            {"baseline_pack", "Data/WarGame/PC/131544/NDF_Win.dat"},
+            {"documents", nlohmann::json::array()}
+        }}
+    };
+    if (format == 2) {
+        manifest["baseline"] = {
+            {"contractVersion", 1},
+            {"gameRevision", "131544"},
+            {"parents", nlohmann::json::array()},
+            {"documents", nlohmann::json::array()}
+        };
+    }
+    return manifest;
+}
+
+void WriteManifest(
+    const std::filesystem::path& folder,
+    const std::string& contents,
+    const std::string_view name = "mod.json"
+) {
+    std::ofstream output(folder / name, std::ios::binary | std::ios::trunc);
 	output << contents;
 }
 }
@@ -103,4 +131,147 @@ TEST_CASE("metadata reader clamps an overlong field") {
 
 	REQUIRE(metadata.present);
 	REQUIRE(metadata.description.size() == ModMetadataReader::FIELD_LIMIT);
+}
+
+TEST_CASE("Layered tier directory optional") {
+    const TemporaryMod mod("layeredempty");
+    WriteManifest(mod.Value(), LayeredManifest().dump());
+
+    const auto metadata = ModMetadataReader::Read(mod.Value());
+    REQUIRE(metadata.present);
+    REQUIRE(metadata.delivery == wgrd::domain::ModDelivery::Layered);
+    REQUIRE(metadata.packCount == 0);
+    REQUIRE(metadata.tier == "131595");
+    REQUIRE_FALSE(std::filesystem::exists(mod.Value() / metadata.tier));
+}
+
+TEST_CASE("Dependent format is recognized") {
+    const TemporaryMod mod("layereddependent");
+    auto manifest = LayeredManifest(2);
+    manifest["resources"] = {{"format", 1}, {"entries", nlohmann::json::array()}};
+    WriteManifest(mod.Value(), manifest.dump());
+
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Layered);
+}
+
+TEST_CASE("Dependent baseline is required") {
+    const TemporaryMod mod("layeredmissingbaseline");
+    auto manifest = LayeredManifest(2);
+    manifest.erase("baseline");
+    WriteManifest(mod.Value(), manifest.dump());
+
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+}
+
+TEST_CASE("Independent baseline is rejected") {
+    const TemporaryMod mod("layeredunexpectedbaseline");
+    auto manifest = LayeredManifest(2);
+    manifest["ndf"]["format"] = 1;
+    WriteManifest(mod.Value(), manifest.dump());
+
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+}
+
+TEST_CASE("Resource contract requires dependency") {
+    const TemporaryMod mod("layeredresources");
+    auto manifest = LayeredManifest();
+    manifest["resources"] = {{"format", 1}, {"entries", nlohmann::json::array()}};
+    WriteManifest(mod.Value(), manifest.dump());
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+
+    manifest = LayeredManifest(2);
+    manifest["resources"] = {{"format", 2}, {"entries", nlohmann::json::array()}};
+    WriteManifest(mod.Value(), manifest.dump());
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+}
+
+TEST_CASE("Layered inventory is required") {
+    const TemporaryMod mod("layeredinventory");
+    auto manifest = LayeredManifest();
+    manifest.erase("packs");
+    WriteManifest(mod.Value(), manifest.dump());
+
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+}
+
+TEST_CASE("Layered tier rejects files") {
+    const TemporaryMod mod("layeredtierfile");
+    WriteManifest(mod.Value(), LayeredManifest().dump());
+    {
+        std::ofstream output(mod.Value() / "131595", std::ios::binary);
+        output << "occupied";
+    }
+
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+}
+
+TEST_CASE("Append tiers require carriers") {
+    const TemporaryMod mod("appendtier");
+    std::filesystem::create_directories(mod.Value() / "empty");
+    std::filesystem::create_directories(mod.Value() / "131595");
+    WriteManifest(mod.Value(), R"({"delivery":"append"})");
+    REQUIRE_FALSE(ModMetadataReader::Read(mod.Value()).appendsTier);
+    {
+        std::ofstream output(mod.Value() / "131595" / "NDF_Win.dat", std::ios::binary);
+        output << "carrier";
+    }
+
+    const auto appended = ModMetadataReader::Read(mod.Value());
+    REQUIRE(appended.delivery == wgrd::domain::ModDelivery::Current);
+    REQUIRE(appended.appendsTier);
+
+    WriteManifest(mod.Value(), R"({"delivery":"replace"})");
+    REQUIRE_FALSE(ModMetadataReader::Read(mod.Value()).appendsTier);
+}
+
+TEST_CASE("Invalid layered headers rejected") {
+    const TemporaryMod mod("layeredheaders");
+    auto manifest = LayeredManifest();
+    manifest["tier"] = "../131595";
+    WriteManifest(mod.Value(), manifest.dump());
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+
+    manifest = LayeredManifest();
+    manifest["ndf"]["format"] = 3;
+    WriteManifest(mod.Value(), manifest.dump());
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+
+    manifest = LayeredManifest();
+    manifest["ndf"]["format"] = 1.0;
+    WriteManifest(mod.Value(), manifest.dump());
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+
+    manifest = LayeredManifest(2);
+    manifest["baseline"]["contractVersion"] = 2;
+    WriteManifest(mod.Value(), manifest.dump());
+    REQUIRE(ModMetadataReader::Read(mod.Value()).delivery == wgrd::domain::ModDelivery::Unsupported);
+}
+
+TEST_CASE("Legacy metadata fallback supported") {
+    const TemporaryMod mod("legacyfallback");
+    WriteManifest(mod.Value(), R"({"name":"legacy","delivery":"append"})", "wrd_mod.json");
+
+    const auto metadata = ModMetadataReader::Read(mod.Value());
+    REQUIRE(metadata.present);
+    REQUIRE(metadata.name == "legacy");
+    REQUIRE(metadata.delivery == wgrd::domain::ModDelivery::Current);
+}
+
+TEST_CASE("Current metadata takes precedence") {
+    const TemporaryMod mod("metadataprecedence");
+    WriteManifest(mod.Value(), R"({"name":"legacy"})", "wrd_mod.json");
+    WriteManifest(mod.Value(), R"({"name":"current"})");
+    REQUIRE(ModMetadataReader::Read(mod.Value()).name == "current");
+
+    WriteManifest(mod.Value(), "{ invalid");
+    REQUIRE_FALSE(ModMetadataReader::Read(mod.Value()).present);
+}
+
+TEST_CASE("Legacy metadata rejects layers") {
+    const TemporaryMod mod("legacylayers");
+    WriteManifest(mod.Value(), LayeredManifest().dump(), "wrd_mod.json");
+
+    const auto metadata = ModMetadataReader::Read(mod.Value());
+    REQUIRE(metadata.present);
+    REQUIRE(metadata.delivery == wgrd::domain::ModDelivery::Unsupported);
 }

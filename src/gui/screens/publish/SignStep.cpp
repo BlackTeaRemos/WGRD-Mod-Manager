@@ -9,6 +9,7 @@
 #include <array>
 #include <filesystem>
 #include <format>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -246,9 +247,10 @@ float PublishSignStep::Draw(
 		}
 	}
 
+	const std::string message = notice.empty() ? publish->LastMessage() : notice;
 	design::TextAt(
 		ImVec2(left, cursorY),
-		notice.empty() ? std::string_view(publish->LastMessage()) : std::string_view(notice),
+		message,
 		progress.phase == domain::PublishPhase::Failed || !notice.empty() ? tokens::FAILURE : tokens::SECONDARY_MUTED,
 		10.0f, FontRole::Body
 	);
@@ -263,7 +265,8 @@ float PublishSignStep::Draw(
 		}
 		if (design::Button(ImVec2(left + design::ButtonSize("Retry publish").x + 6.0f, cursorY),
 			"Copy error", design::ButtonVariant::Neutral)) {
-			ImGui::SetClipboardText(publish->LastMessage().c_str());
+			const std::string error = publish->LastMessage();
+			ImGui::SetClipboardText(error.c_str());
 		}
 	}
 	return cursorY + 22.0f;

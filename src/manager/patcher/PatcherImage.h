@@ -14,23 +14,14 @@
 namespace wgrd::manager {
 class PatcherImage {
 public:
-    static bool SupportsLayered(const std::filesystem::path& path) {
-        return SupportsExports(path, {"WrgInProcessNdfRuntimeV1"});
-    }
-
-    static bool SupportsDocumentRuntime(const std::filesystem::path& path) {
-        return SupportsExports(path, {"WrgInProcessNdfRuntimeV1", "WrgNdfResolveDocumentV1",
-            "WrgNdfReleaseBufferV1", "WrgNdfReadDocumentV1", "WrgNdfPlanAdmissionV1"});
-    }
-
     static bool SupportsNativeLoadBridge(const std::filesystem::path& path) {
-        return SupportsExports(path, {"WrgInProcessNdfRuntimeV1", "WrgNdfResolveDocumentV1",
+        return SupportsExports_(path, {"WrgInProcessNdfRuntimeV1", "WrgNdfResolveDocumentV1",
             "WrgNdfReleaseBufferV1", "WrgNdfReadDocumentV1", "WrgNdfPlanAdmissionV1",
             "WrgNdfInstallNativeHooksV1", "WrgNdfSelectLoadDocumentV1"});
     }
 
 private:
-    static bool SupportsExports(const std::filesystem::path& path,
+    static bool SupportsExports_(const std::filesystem::path& path,
         std::initializer_list<std::string_view> required) {
         const auto image = Read_(path);
         if (!image || image->_file.Machine != IMAGE_FILE_MACHINE_I386
@@ -46,12 +37,17 @@ private:
         const auto directory = optional->DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
         const auto exportOffset = image->Offset_(directory.VirtualAddress, sizeof(IMAGE_EXPORT_DIRECTORY));
         const auto exports = exportOffset ? image->At_<IMAGE_EXPORT_DIRECTORY>(*exportOffset) : std::nullopt;
-        if (!exports || exports->NumberOfNames > 65536) {
+        if (!exports || exports->NumberOfNames > 65536
+            || exports->NumberOfFunctions == 0 || exports->NumberOfFunctions > 65536) {
             return false;
         }
         const auto names = image->Offset_(exports->AddressOfNames,
             static_cast<std::size_t>(exports->NumberOfNames) * sizeof(DWORD));
-        if (!names) {
+        const auto ordinals = image->Offset_(exports->AddressOfNameOrdinals,
+            static_cast<std::size_t>(exports->NumberOfNames) * sizeof(WORD));
+        const auto functions = image->Offset_(exports->AddressOfFunctions,
+            static_cast<std::size_t>(exports->NumberOfFunctions) * sizeof(DWORD));
+        if (!names || !ordinals || !functions) {
             return false;
         }
         std::set<std::string_view> pending(required);
@@ -64,6 +60,15 @@ private:
                 const auto offset = image->Offset_(*rva, capability->size() + 1);
                 if (offset && std::memcmp(image->_bytes.data() + *offset, capability->data(), capability->size()) == 0
                     && image->_bytes[*offset + capability->size()] == 0) {
+                    const auto ordinal = image->At_<WORD>(*ordinals + static_cast<std::size_t>(index) * sizeof(WORD));
+                    if (!ordinal || *ordinal >= exports->NumberOfFunctions) {
+                        return false;
+                    }
+                    const auto target = image->At_<DWORD>(*functions + static_cast<std::size_t>(*ordinal) * sizeof(DWORD));
+                    if (!target || *target == 0 || !image->Offset_(*target, 1)
+                        || (*target >= directory.VirtualAddress && *target - directory.VirtualAddress < directory.Size)) {
+                        return false;
+                    }
                     pending.erase(capability);
                     break;
                 }

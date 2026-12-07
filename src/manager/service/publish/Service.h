@@ -76,9 +76,9 @@ public:
 
 	[[nodiscard]] domain::PublishProgress Progress() const override;
 
-	[[nodiscard]] const std::vector<domain::PublishedRelease>& History() const override;
+	[[nodiscard]] std::vector<domain::PublishedRelease> History() const override;
 
-	[[nodiscard]] const std::string& LastMessage() const override;
+	[[nodiscard]] std::string LastMessage() const override;
 
 	[[nodiscard]] const ManifestStore& Store() const;
 
@@ -108,6 +108,8 @@ private:
 	) const;
 
 	[[nodiscard]] static std::string Today_();
+
+	void SetMessage_(std::string_view message);
 
 	void PublishProgress_(domain::PublishPhase phase, std::string message);
 

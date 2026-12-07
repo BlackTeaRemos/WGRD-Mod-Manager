@@ -25,6 +25,7 @@ void FetchRefresher::ApplyPriorities_(FetchState& fetchState, libtorrent::torren
 	}
 
 	const std::set<std::string> wantedFiles = fetchState.WantedFiles();
+	std::set<std::string> unmatched = wantedFiles;
 
 	const libtorrent::file_storage& files = info->layout();
 
@@ -46,8 +47,17 @@ void FetchRefresher::ApplyPriorities_(FetchState& fetchState, libtorrent::torren
 		priorities.push_back(wanted ? libtorrent::default_priority : libtorrent::dont_download);
 
 		if (wanted) {
+			if (unmatched.erase(leaf) != 1 || files.file_size(index) <= 0) {
+				fetchState.Fail("fetch layout rejected");
+				return;
+			}
 			wantedBytes += static_cast<std::uint64_t>(files.file_size(index));
 		}
+	}
+
+	if (!unmatched.empty()) {
+		fetchState.Fail("fetch files missing");
+		return;
 	}
 
 	handle.prioritize_files(priorities);

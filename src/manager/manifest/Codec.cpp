@@ -3,9 +3,14 @@
 #include "manager/preview/PreviewImageCodec.h"
 
 #include "domain/types/distribution/TransportLimits.h"
+#include "domain/rules/ModNameRule.h"
 
 #include <nlohmann/json.hpp>
+#include <Windows.h>
 
+#include <filesystem>
+#include <map>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -113,6 +118,10 @@ std::expected<domain::ModManifest, domain::ManifestDecodeError> ManifestCodec::D
 		return std::unexpected(domain::ManifestDecodeError::FieldWrongType);
 	}
 
+	if (!domain::ModNameRule::IsAcceptable(modField.get_ref<const std::string&>())) {
+		return std::unexpected(domain::ManifestDecodeError::ModNameRejected);
+	}
+
 	const auto publisher = domain::PublisherFingerprint::FromHex(publisherField.get<std::string>());
 	std::string description;
 	std::shared_ptr<domain::ModPreview> preview;
@@ -157,6 +166,12 @@ std::expected<domain::ModManifest, domain::ManifestDecodeError> ManifestCodec::D
 
 	std::size_t chunkTotal = 0;
 	bool extensionDeclared = false;
+	const auto pathLess = [](const std::wstring& left, const std::wstring& right) {
+		return CompareStringOrdinal(left.c_str(), static_cast<int>(left.size()),
+			right.c_str(), static_cast<int>(right.size()), TRUE) == CSTR_LESS_THAN;
+	};
+	std::set<std::wstring, decltype(pathLess)> paths(pathLess);
+	std::map<std::string, std::uint64_t> chunkLengths;
 
 	for (const Json& fileField : filesField) {
 		if (!fileField.is_object()) {
@@ -178,7 +193,8 @@ std::expected<domain::ModManifest, domain::ManifestDecodeError> ManifestCodec::D
 		}
 
 		const auto normalised = _pathPolicy->Normalise(pathField.get<std::string>());
-		if (!normalised.has_value()) {
+		if (!normalised.has_value()
+		    || !paths.insert(std::filesystem::path(*normalised).wstring()).second) {
 			return std::unexpected(domain::ManifestDecodeError::PathRejected);
 		}
 		if (*normalised == ExtensionPackageContract::FILE_NAME) {
@@ -227,6 +243,11 @@ std::expected<domain::ModManifest, domain::ManifestDecodeError> ManifestCodec::D
 
 			const std::uint64_t length = lengthField.get<std::uint64_t>();
 			if (length == 0 || length > domain::limits::MANIFEST_CHUNK_LENGTH_BYTES) {
+				return std::unexpected(domain::ManifestDecodeError::ChunkLayoutInvalid);
+			}
+
+			const auto [known, inserted] = chunkLengths.emplace(digest->ToHex(), length);
+			if (!inserted && known->second != length) {
 				return std::unexpected(domain::ManifestDecodeError::ChunkLayoutInvalid);
 			}
 

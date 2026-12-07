@@ -3,6 +3,7 @@
 #include "manager/profile/game/Scanner.h"
 #include "manager/profile/game/Vault.h"
 #include "manager/profile/NameRule.h"
+#include "manager/order/OrderFileGateway.h"
 #include "manager/text/ServiceText.h"
 
 #include <algorithm>
@@ -28,7 +29,7 @@ ProfileService::ProfileService(
 
 	EnsureDefaults_();
 	Refresh();
-	SyncActive();
+	RestoreActiveOrder_();
 }
 
 ProfileService::~ProfileService() = default;
@@ -158,6 +159,51 @@ void ProfileService::Refresh() {
 	RefreshSummaries_();
 }
 
+void ProfileService::RestoreActiveOrder_() {
+    const auto existing = _store->Load(_active);
+    if (!existing.has_value() || !_order->Current().located) {
+        return;
+    }
+
+    const auto stored = OrderFileGateway::Read(_order->Current().orderFile);
+    if (!stored.has_value() && stored.error() != OrderFileError::NotFound) {
+        _message = "Load order unreadable";
+        return;
+    }
+
+    const std::vector<domain::InstallFolder> enabled = stored.has_value()
+        ? stored->EnabledFolders() : std::vector<domain::InstallFolder>{};
+    auto next = enabled.begin();
+    std::vector<domain::OrderEntry> entries;
+    for (const domain::OrderEntry& entry : existing->Order().Entries()) {
+        if (std::ranges::find(enabled, entry.folder) != enabled.end()) {
+            if (next != enabled.end()) {
+                entries.push_back({*next, true});
+                ++next;
+            }
+        } else {
+            entries.push_back({entry.folder, false});
+        }
+    }
+    for (; next != enabled.end(); ++next) {
+        entries.push_back({*next, true});
+    }
+    for (const domain::OrderEntryView& entry : _order->Current().entries) {
+        const bool present = std::ranges::any_of(entries, [&entry](const domain::OrderEntry& saved) {
+            return saved.folder == entry.folder;
+        });
+        if (!present) {
+            entries.push_back({entry.folder, false});
+        }
+    }
+
+    if (!_order->Apply(domain::LoadOrder(std::move(entries)))) {
+        _message = text::PROFILE_ORDER_FAILED;
+        return;
+    }
+    SyncActive();
+}
+
 void ProfileService::SyncActive() {
 	if (_active.empty()) {
 		return;
@@ -266,11 +312,14 @@ std::expected<void, domain::ProfileError> ProfileService::CaptureCurrent(const s
 		return std::unexpected(domain::ProfileError::Unwritable);
 	}
 
-	const bool marked = _store->WriteActive(name);
-	(void)marked;
+	if (!_store->WriteActive(captured.Name())) {
+		Refresh();
+		_message = text::PROFILE_ACTIVE_FAILED;
+		return std::unexpected(domain::ProfileError::Unwritable);
+	}
 
 	Refresh();
-	_message = std::string(text::CAPTURED_PREFIX) + std::string(name);
+	_message = std::string(text::CAPTURED_PREFIX) + captured.Name();
 
 	return {};
 }
@@ -316,117 +365,6 @@ std::expected<void, domain::ProfileError> ProfileService::Clone(
 
 	Refresh();
 	_message = std::string(text::CLONED_PREFIX) + std::string(name);
-
-	return {};
-}
-
-std::expected<void, domain::ProfileError> ProfileService::KeepLiveGameProfile_(
-	const std::string_view incoming
-) {
-	if (_active.empty() || _active == incoming) {
-		return {};
-	}
-
-	const auto outgoing = _store->Load(_active);
-	if (!outgoing.has_value() || outgoing->Account().empty()) {
-		return {};
-	}
-
-	const std::filesystem::path live = LivePathFor_(outgoing->Account());
-	if (live.empty()) {
-		return {};
-	}
-
-	std::error_code probe;
-	if (!std::filesystem::is_regular_file(live, probe) || probe) {
-		return {};
-	}
-
-	const auto captured = GameProfileVault::Capture(
-		live,
-		_store->GameProfilePathFor(_active)
-	);
-
-	if (!captured.has_value()) {
-		_message = text::PROFILE_GAME_REJECTED;
-		return std::unexpected(domain::ProfileError::GameProfileRejected);
-	}
-
-	return {};
-}
-
-std::expected<void, domain::ProfileError> ProfileService::Activate(const std::string_view name) {
-	const auto profile = _store->Load(name);
-	if (!profile.has_value()) {
-		_message = text::PROFILE_NOT_FOUND;
-		return std::unexpected(domain::ProfileError::NotFound);
-	}
-
-	if (!_order->Current().located) {
-		_message = text::NO_INSTALLATION;
-		return std::unexpected(domain::ProfileError::NoInstallation);
-	}
-
-	const auto kept = KeepLiveGameProfile_(name);
-	if (!kept.has_value()) {
-		return kept;
-	}
-
-	if (_store->HoldsGameProfile(name) && !profile->Account().empty()) {
-		const std::filesystem::path live = LivePathFor_(profile->Account());
-
-		if (live.empty()) {
-			_message = text::PROFILE_GAME_MISSING;
-			return std::unexpected(domain::ProfileError::GameProfileMissing);
-		}
-
-		const auto restored = GameProfileVault::Restore(_store->GameProfilePathFor(name), live);
-
-		if (!restored.has_value()) {
-			_message = text::PROFILE_GAME_REJECTED;
-			return std::unexpected(domain::ProfileError::GameProfileRejected);
-		}
-	}
-
-	if (!_order->Apply(profile->Order())) {
-		_message = text::PROFILE_ORDER_FAILED;
-		return std::unexpected(domain::ProfileError::ApplyFailed);
-	}
-
-	if (!_store->WriteActive(name)) {
-		_message = text::PROFILE_ACTIVE_FAILED;
-		return std::unexpected(domain::ProfileError::Unwritable);
-	}
-
-	Refresh();
-	_message = std::string(text::ACTIVATED_PREFIX) + std::string(name);
-
-	return {};
-}
-
-std::expected<void, domain::ProfileError> ProfileService::Remove(const std::string_view name) {
-	if (name == DEFAULT_NAME) {
-		_message = text::PROFILE_DEFAULT_KEPT;
-		return std::unexpected(domain::ProfileError::DefaultProtected);
-	}
-
-	if (!_store->Holds(name)) {
-		_message = text::PROFILE_NOT_FOUND;
-		return std::unexpected(domain::ProfileError::NotFound);
-	}
-
-	if (!_store->Remove(name)) {
-		_message = text::PROFILE_DELETE_FAILED;
-		return std::unexpected(domain::ProfileError::Unwritable);
-	}
-
-	if (_active == name) {
-		const bool cleared = _store->WriteActive(DEFAULT_NAME);
-		(void)cleared;
-	}
-
-	Refresh();
-	_message = std::string(text::DELETED_PREFIX) + std::string(name);
 
 	return {};
 }

@@ -1,14 +1,8 @@
 #include "manager/service/install/Service.h"
 
-#include "manager/install/ContentInstaller.h"
-#include "manager/install/FetchPlanner.h"
-#include "manager/install/FetchedManifestAdopter.h"
-#include "manager/install/InstallErrorText.h"
 #include "manager/install/InstalledContentAuditor.h"
-#include "manager/install/StagedChunkSource.h"
+#include "manager/identity/ModNameOwnership.h"
 #include "manager/text/ServiceText.h"
-
-#include "domain/types/content/ChunkFileNaming.h"
 
 #include <system_error>
 #include <utility>
@@ -19,18 +13,29 @@ std::expected<void, domain::InstallStartError> InstallService::Verify(const std:
 		return std::unexpected(domain::InstallStartError::Busy);
 	}
 
-	const auto announce = _receiver->Retained(std::string(identifier));
-	if (!announce.has_value()) {
+	const auto installed = _installed->Find(identifier);
+	if (!installed.has_value()) {
 		return std::unexpected(domain::InstallStartError::UnknownIdentifier);
 	}
 
-	const auto decoded = DecodeStoredManifest_(announce->manifestDigest.ToHex());
-	const auto ownership = CheckName_(*announce);
-	if (!ownership.has_value()) {
-		return std::unexpected(ownership.error());
-	}
+	const auto decoded = DecodeStoredManifest_(installed->manifestDigest);
 	if (!decoded.has_value()) {
 		return std::unexpected(decoded.error());
+	}
+	if (installed->identifier != identifier || decoded->Identifier() != identifier
+	    || decoded->ModName() != installed->modName || decoded->Version() != installed->version) {
+		return std::unexpected(domain::InstallStartError::ManifestRejected);
+	}
+	if (ModNameOwnership::Conflicts(decoded->ModName(), identifier, *_receiver, _installed)) {
+		return std::unexpected(domain::InstallStartError::NameConflict);
+	}
+
+	domain::SignedAnnounce repairAnnounce{};
+	const auto retained = _receiver->Retained(std::string(identifier));
+	if (retained.has_value() && retained->Identifier() == installed->identifier
+	    && retained->version == installed->version
+	    && retained->manifestDigest.ToHex() == installed->manifestDigest) {
+		repairAnnounce = *retained;
 	}
 
 	bool expected = false;
@@ -44,8 +49,10 @@ std::expected<void, domain::InstallStartError> InstallService::Verify(const std:
 	{
 		const std::scoped_lock lock(_guard);
 
-		_announce = *announce;
+		_announce = repairAnnounce;
 		_target = *decoded;
+		_plan = domain::InstallPlan();
+		_awaitingManifest = false;
 		_progress = domain::InstallProgress{};
 		_progress.identifier = _target.Identifier();
 		_progress.modName = _target.ModName();
@@ -91,8 +98,18 @@ void InstallService::RunVerify_() {
 		}
 	);
 
-	if (audit.damagedChunks == 0) {
+	if (audit.damagedFiles.empty()) {
 		Conclude_(domain::InstallPhase::Done, std::string(text::VERIFY_INTACT));
+		return;
+	}
+
+	domain::SignedAnnounce announce;
+	{
+		const std::scoped_lock lock(_guard);
+		announce = _announce;
+	}
+	if (announce.Identifier() != target.Identifier() || announce.version != target.Version()) {
+		Conclude_(domain::InstallPhase::Failed, "Installed release repair unavailable");
 		return;
 	}
 

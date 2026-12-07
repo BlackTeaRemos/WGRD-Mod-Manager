@@ -204,3 +204,63 @@ TEST_CASE("vault reports a missing source") {
 	REQUIRE_FALSE(restored.has_value());
 	REQUIRE(restored.error() == GameProfileVaultError::SourceMissing);
 }
+
+TEST_CASE("Vault failures preserve originals") {
+    const TemporaryTree tree("vault-copy-failure");
+    const std::filesystem::path source = tree.Value() / "stored.wargameprofile";
+    const std::filesystem::path live = tree.Value() / "live.wargameprofile";
+    WriteFile(source, "ESAVincoming");
+    WriteFile(live, "ESAVoriginal");
+    std::error_code failure;
+    std::filesystem::create_directory(live.string() + ".tmp", failure);
+    REQUIRE_FALSE(failure);
+
+    SECTION("Capture fails safely") {
+        REQUIRE_FALSE(GameProfileVault::Capture(source, live).has_value());
+    }
+    SECTION("Restore fails safely") {
+        REQUIRE_FALSE(GameProfileVault::Restore(source, live).has_value());
+    }
+    REQUIRE(ReadFile(live) == "ESAVoriginal");
+    REQUIRE(ReadFile(source) == "ESAVincoming");
+}
+
+TEST_CASE("Vault rollback restores originals") {
+    const TemporaryTree tree("vault-rollback");
+    const std::filesystem::path source = tree.Value() / "stored.wargameprofile";
+    const std::filesystem::path live = tree.Value() / "live.wargameprofile";
+    WriteFile(source, "ESAVincoming");
+    WriteFile(live, "originalbytes");
+
+    REQUIRE(GameProfileVault::Restore(source, live).has_value());
+    REQUIRE(ReadFile(live) == "ESAVincoming");
+    REQUIRE(GameProfileVault::Rollback(live, true).has_value());
+    REQUIRE(ReadFile(live) == "originalbytes");
+}
+
+TEST_CASE("Vault rollback restores absence") {
+    const TemporaryTree tree("vault-rollback-absent");
+    const std::filesystem::path source = tree.Value() / "stored.wargameprofile";
+    const std::filesystem::path live = tree.Value() / "live.wargameprofile";
+    WriteFile(source, "ESAVincoming");
+
+    REQUIRE(GameProfileVault::Restore(source, live).has_value());
+    REQUIRE(std::filesystem::exists(live));
+    REQUIRE(GameProfileVault::Rollback(live, false).has_value());
+    REQUIRE_FALSE(std::filesystem::exists(live));
+}
+
+TEST_CASE("Vault rollback reports failures") {
+    const TemporaryTree tree("vault-rollback-failed");
+    const std::filesystem::path source = tree.Value() / "stored.wargameprofile";
+    const std::filesystem::path live = tree.Value() / "live.wargameprofile";
+    WriteFile(source, "ESAVincoming");
+    WriteFile(live, "ESAVoriginal");
+    REQUIRE(GameProfileVault::Restore(source, live).has_value());
+
+    std::error_code failure;
+    std::filesystem::create_directory(live.string() + ".tmp", failure);
+    REQUIRE_FALSE(failure);
+    REQUIRE_FALSE(GameProfileVault::Rollback(live, true).has_value());
+    REQUIRE(ReadFile(live) == "ESAVincoming");
+}

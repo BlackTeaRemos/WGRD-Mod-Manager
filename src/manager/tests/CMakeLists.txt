@@ -36,6 +36,9 @@ wgrd_add_tests(manager
         StagedFolderScanTests.cpp
         UpdateTests.cpp
         InstallServiceTests.cpp
+        PausedInstallPlan.h
+        InstallCancellationTests.cpp
+        InstallVerificationTests.cpp
         InstallSeedingCoordinationTests.cpp
         ManifestDifferTests.cpp
         BaselineCatalogueTests.cpp

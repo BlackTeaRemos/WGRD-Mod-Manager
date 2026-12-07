@@ -31,7 +31,7 @@ bool PatcherInstaller::Installed(const std::filesystem::path& gameRoot) {
 }
 
 bool PatcherInstaller::LayeredInstalled(const std::filesystem::path& gameRoot) {
-    return PatcherImage::SupportsLayered(ProxyPathIn(gameRoot));
+    return PatcherImage::SupportsNativeLoadBridge(ProxyPathIn(gameRoot));
 }
 
 std::filesystem::path PatcherInstaller::SystemLibrary() {
@@ -77,11 +77,7 @@ std::expected<void, PatcherInstallError> PatcherInstaller::Install(
         return std::unexpected(PatcherInstallError::StagedEmpty);
     }
 
-    if ((LayeredInstalled(gameRoot) && !PatcherImage::SupportsLayered(stagedProxy))
-        || (PatcherImage::SupportsDocumentRuntime(ProxyPathIn(gameRoot))
-            && !PatcherImage::SupportsDocumentRuntime(stagedProxy))
-        || (PatcherImage::SupportsNativeLoadBridge(ProxyPathIn(gameRoot))
-            && !PatcherImage::SupportsNativeLoadBridge(stagedProxy))) {
+    if (!PatcherImage::SupportsNativeLoadBridge(stagedProxy)) {
         return std::unexpected(PatcherInstallError::LayeredProxyRequired);
     }
 

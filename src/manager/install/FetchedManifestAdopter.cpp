@@ -48,7 +48,7 @@ std::optional<domain::ModManifest> FetchedManifestAdopter::Adopt(
 	}
 
 	const auto authenticated = _authenticator->Authenticate(sealed);
-	if (!authenticated.has_value()) {
+	if (!authenticated.has_value() || authenticated->fingerprint != announce.publisher) {
 		return std::nullopt;
 	}
 
@@ -57,7 +57,8 @@ std::optional<domain::ModManifest> FetchedManifestAdopter::Adopt(
 		return std::nullopt;
 	}
 
-	if (decoded->Identifier() != announce.Identifier()
+	if (decoded->Publisher() != authenticated->fingerprint
+	    || decoded->Identifier() != announce.Identifier()
 	    || decoded->Version() != announce.version) {
 		return std::nullopt;
 	}

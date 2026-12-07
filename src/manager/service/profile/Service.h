@@ -72,6 +72,8 @@ private:
 
 	[[nodiscard]] static std::string CurrentOf_(const std::vector<domain::SteamAccount>& accounts);
 
+	void RestoreActiveOrder_();
+
 	void EnsureDefaults_();
 
 	void RefreshSummaries_();

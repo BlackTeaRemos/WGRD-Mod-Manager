@@ -8,9 +8,23 @@ std::vector<domain::Annotation> OrderInspector::Inspect(
 	const std::span<const domain::InstalledMod> installed
 ) const {
 	std::vector<domain::Annotation> annotations;
-	const auto enabledCount = std::ranges::count_if(order.Entries(), [](const domain::OrderEntry& entry) {
-		return entry.enabled;
-	});
+    std::size_t baselineCount = 0;
+    std::size_t tierCount = 0;
+    for (const domain::OrderEntry& entry : order.Entries()) {
+        if (!entry.enabled) {
+            continue;
+        }
+        const domain::InstalledMod* mod = FindInstalled_(installed, entry.folder);
+        if (mod == nullptr) {
+            continue;
+        }
+        if (mod->metadata.delivery == domain::ModDelivery::Current) {
+            ++baselineCount;
+            tierCount += mod->metadata.appendsTier ? 1 : 0;
+        } else if (mod->metadata.delivery == domain::ModDelivery::Layered) {
+            ++tierCount;
+        }
+    }
 
 	for (const domain::OrderEntry& entry : order.Entries()) {
 		if (!entry.enabled) {
@@ -28,10 +42,10 @@ std::vector<domain::Annotation> OrderInspector::Inspect(
 		if (mod->metadata.delivery == domain::ModDelivery::Unsupported) {
 			annotations.push_back({entry.folder, domain::AnnotationCategory::DeliveryUnsupported,
 				domain::AnnotationSeverity::Blocking, "format", "unsupported mod format"});
-		} else if (enabledCount > 1 && mod->metadata.delivery == domain::ModDelivery::Current) {
+        } else if (baselineCount > 1 && mod->metadata.delivery == domain::ModDelivery::Current) {
 			annotations.push_back({entry.folder, domain::AnnotationCategory::DeliveryIsolation,
-				domain::AnnotationSeverity::Blocking, "format", "current format requires isolation"});
-		} else if (enabledCount > 32 && mod->metadata.delivery == domain::ModDelivery::Layered) {
+                domain::AnnotationSeverity::Blocking, "format", "multiple native baselines enabled"});
+        } else if (tierCount > 32 && mod->metadata.delivery == domain::ModDelivery::Layered) {
 			annotations.push_back({entry.folder, domain::AnnotationCategory::LayerLimit,
 				domain::AnnotationSeverity::Blocking, "format", "layered mod limit exceeded"});
 		}

@@ -130,7 +130,7 @@ std::expected<domain::ModManifest, domain::InstallStartError> InstallService::De
 	}
 
 	const auto decoded = _codec->Decode(authenticated->payload);
-	if (!decoded.has_value()) {
+	if (!decoded.has_value() || decoded->Publisher() != authenticated->fingerprint) {
 		return std::unexpected(domain::InstallStartError::ManifestRejected);
 	}
 
@@ -155,7 +155,7 @@ void InstallService::RunPlan_() {
 		}
 	);
 
-	if (!plan.has_value()) {
+	if (!plan.has_value() || _abandoned.load()) {
 		return;
 	}
 
@@ -166,6 +166,10 @@ void InstallService::StartFetch_(
 	const domain::ModManifest& target,
 	const domain::InstallPlan& plan
 ) {
+	if (_abandoned.load()) {
+		return;
+	}
+
 	if (!CheckName_(_announce).has_value()) {
 		Conclude_(domain::InstallPhase::Failed, "Mod folder ownership conflict");
 		return;
@@ -177,6 +181,10 @@ void InstallService::StartFetch_(
 	const FetchPlanner planner(*_hasher);
 
 	const auto request = planner.Stage(plan, modFolder, ContentInstaller::STAGING_SUFFIX);
+
+	if (_abandoned.load()) {
+		return;
+	}
 
 	if (!request.has_value()) {
 		Conclude_(domain::InstallPhase::Failed, std::string(text::INSTALL_FOLDER_UNWRITABLE));
@@ -255,7 +263,10 @@ void InstallService::RunInstall_() {
 		}
 	);
 
-	(void)recorded;
+	if (!recorded) {
+		Conclude_(domain::InstallPhase::Failed, "Installed release record failed");
+		return;
+	}
 
 	if (_seeding != nullptr) {
 		const std::filesystem::path sealed = _store->PathFor(announce.manifestDigest.ToHex());

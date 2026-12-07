@@ -2,6 +2,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <string>
+
 TEST_CASE("Publication records default ownership") {
     wgrd::manager::tests::PublicationOwnershipFixture fixture;
     const auto published = fixture.publisher.Publish("demo");
@@ -28,4 +30,22 @@ TEST_CASE("Ownership write failure rejected") {
     REQUIRE_FALSE(published.has_value());
     REQUIRE(published.error() == wgrd::domain::PublishError::StoreFailed);
     REQUIRE(fixture.publisher.History().empty());
+}
+
+TEST_CASE("Publication snapshots retain values") {
+    wgrd::manager::tests::PublicationOwnershipFixture fixture;
+    const auto& history = fixture.publisher.History();
+    const auto& message = fixture.publisher.LastMessage();
+    const std::string originalMessage = message;
+    REQUIRE(history.empty());
+
+    const auto published = fixture.publisher.Publish("demo");
+    REQUIRE(published.has_value());
+
+    REQUIRE(history.empty());
+    REQUIRE(message == originalMessage);
+    const auto current = fixture.publisher.History();
+    REQUIRE(current.size() == 1);
+    REQUIRE(current.front().identifier == published->identifier);
+    REQUIRE(fixture.publisher.LastMessage() != originalMessage);
 }

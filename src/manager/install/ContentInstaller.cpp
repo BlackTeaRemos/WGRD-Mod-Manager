@@ -151,6 +151,39 @@ std::expected<void, InstallError> ContentInstaller::WriteStagedFile_(
 	return {};
 }
 
+std::expected<void, InstallError> ContentInstaller::VerifyStagedFile_(
+	const domain::FilePlan& file,
+	const std::filesystem::path& modFolder
+) const {
+	const std::filesystem::path target = modFolder / file.path;
+	const std::filesystem::path staged = std::filesystem::path(target.string() + std::string(STAGING_SUFFIX));
+	const auto mapped = MappedFile::Open(staged);
+	if (!mapped.has_value() || mapped->Size() != file.size) {
+		return std::unexpected(InstallError::WriteFailed);
+	}
+
+	const std::span<const std::byte> content = mapped->Data();
+	std::uint64_t coveredBytes = 0;
+	for (const domain::ChunkPlacement& placement : file.placements) {
+		if (placement.targetOffset != coveredBytes || placement.length == 0
+			|| placement.targetOffset > content.size()
+			|| placement.length > content.size() - placement.targetOffset) {
+			return std::unexpected(InstallError::WriteFailed);
+		}
+
+		if (_hasher->Hash(content.subspan(placement.targetOffset, placement.length)) != placement.digest) {
+			return std::unexpected(placement.source == domain::ChunkSourceKind::Held
+				? InstallError::HeldChunkCorrupt : InstallError::RemoteChunkCorrupt);
+		}
+		coveredBytes += placement.length;
+	}
+
+	if (coveredBytes != file.size) {
+		return std::unexpected(InstallError::WriteFailed);
+	}
+	return {};
+}
+
 std::expected<InstallReport, InstallError> ContentInstaller::Apply(
 	const domain::InstallPlan& plan,
 	const std::filesystem::path& modFolder,
@@ -190,6 +223,14 @@ std::expected<InstallReport, InstallError> ContentInstaller::Materialise_(
 	if (!ExtensionInstallApproval::Verify(plan, modFolder, STAGING_SUFFIX, *_hasher)) {
 		return std::unexpected(InstallError::ExtensionRejected);
 	}
+	if (skipPlaced) {
+		for (const domain::FilePlan& file : plan.Files()) {
+			const auto verified = VerifyStagedFile_(file, modFolder);
+			if (!verified.has_value()) {
+				return std::unexpected(verified.error());
+			}
+		}
+	}
 
 	for (const domain::FilePlan& file : plan.Files()) {
 		const std::filesystem::path target = modFolder / file.path;
@@ -204,7 +245,11 @@ std::expected<InstallReport, InstallError> ContentInstaller::Materialise_(
 	}
 
 	for (const std::string& removal : plan.Removals()) {
-		if (std::filesystem::remove(modFolder / removal, failure)) {
+		const bool removed = std::filesystem::remove(modFolder / removal, failure);
+		if (failure) {
+			return std::unexpected(InstallError::RemovalFailed);
+		}
+		if (removed) {
 			++report.filesRemoved;
 		}
 	}

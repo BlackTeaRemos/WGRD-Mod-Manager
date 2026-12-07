@@ -124,6 +124,11 @@ void PublishService::JoinWorker_() {
 	}
 }
 
+void PublishService::SetMessage_(const std::string_view message) {
+	const std::scoped_lock lock(_progressGuard);
+	_message.assign(message);
+}
+
 void PublishService::PublishProgress_(const domain::PublishPhase phase, std::string message) {
 	const std::scoped_lock lock(_progressGuard);
 
@@ -157,7 +162,7 @@ void PublishService::StartPublish(const std::string_view folder) {
 
 			PublishProgress_(
 				published.has_value() ? domain::PublishPhase::Done : domain::PublishPhase::Failed,
-				_message
+				LastMessage()
 			);
 
 			_busy.store(false);
@@ -272,7 +277,7 @@ std::expected<domain::PublisherState, domain::PublishError> PublishService::Crea
 ) {
 	const auto identity = _keyStore.Create(keyPath, publisherName, passphrase);
 	if (!identity.has_value()) {
-		_message = std::string(Describe(identity.error()));
+		SetMessage_(std::string(Describe(identity.error())));
 		return std::unexpected(Translate(identity.error()));
 	}
 
@@ -287,13 +292,13 @@ std::expected<domain::PublisherState, domain::PublishError> PublishService::Crea
 	const bool trusted = TrustLocally_(*identity);
 
 	if (!trusted) {
-		_message = text::KEY_CREATED_UNTRUSTED;
+		SetMessage_(text::KEY_CREATED_UNTRUSTED);
 	} else if (registration.empty()) {
-		_message = text::KEY_CREATED_NO_REGISTRATION;
+		SetMessage_(text::KEY_CREATED_NO_REGISTRATION);
 	} else if (revocation.empty()) {
-		_message = text::KEY_CREATED_NO_REVOCATION;
+		SetMessage_(text::KEY_CREATED_NO_REVOCATION);
 	} else {
-		_message = text::KEY_CREATED;
+		SetMessage_(text::KEY_CREATED);
 	}
 
 	return _publisher;
@@ -305,7 +310,7 @@ std::expected<domain::PublisherState, domain::PublishError> PublishService::Unlo
 ) {
 	const auto identity = _keyStore.Unlock(keyPath, passphrase);
 	if (!identity.has_value()) {
-		_message = std::string(Describe(identity.error()));
+		SetMessage_(std::string(Describe(identity.error())));
 		return std::unexpected(Translate(identity.error()));
 	}
 
@@ -319,7 +324,7 @@ std::expected<domain::PublisherState, domain::PublishError> PublishService::Unlo
 		true, identity->fingerprint.ToHex(), _keyStore.PublisherName()
 	};
 
-	_message = trusted ? text::KEY_UNLOCKED : text::KEY_UNLOCKED_UNTRUSTED;
+	SetMessage_(trusted ? text::KEY_UNLOCKED : text::KEY_UNLOCKED_UNTRUSTED);
 
 	return _publisher;
 }
@@ -329,7 +334,7 @@ void PublishService::LockKey() {
 
 	_keyPath.clear();
 	_publisher = domain::PublisherState{false, {}, {}};
-	_message = text::KEY_LOCKED;
+	SetMessage_(text::KEY_LOCKED);
 }
 
 const std::vector<std::string>& PublishService::Candidates() const {
@@ -371,11 +376,13 @@ void PublishService::RefreshCandidates() {
 }
 
 
-const std::vector<domain::PublishedRelease>& PublishService::History() const {
+std::vector<domain::PublishedRelease> PublishService::History() const {
+	const std::scoped_lock lock(_progressGuard);
 	return _history;
 }
 
-const std::string& PublishService::LastMessage() const {
+std::string PublishService::LastMessage() const {
+	const std::scoped_lock lock(_progressGuard);
 	return _message;
 }
 }

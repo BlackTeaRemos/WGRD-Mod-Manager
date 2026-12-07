@@ -1,5 +1,7 @@
 #include "manager/manifest/Store.h"
 
+#include "manager/hash/Blake3Hasher.h"
+
 #include "domain/types/content/ChunkDigest.h"
 #include "domain/types/distribution/TransportLimits.h"
 
@@ -41,6 +43,11 @@ std::expected<std::filesystem::path, ManifestStoreError> ManifestStore::Save(
 		return std::unexpected(ManifestStoreError::TooLarge);
 	}
 
+	const Blake3Hasher hasher;
+	if (hasher.Hash(std::as_bytes(sealed)).ToHex() != digestHex) {
+		return std::unexpected(ManifestStoreError::DigestRejected);
+	}
+
 	std::error_code failure;
 	std::filesystem::create_directories(_folder, failure);
 	if (failure) {
@@ -59,6 +66,7 @@ std::expected<std::filesystem::path, ManifestStoreError> ManifestStore::Save(
 		static_cast<std::streamsize>(sealed.size())
 	);
 
+	output.close();
 	if (!output) {
 		return std::unexpected(ManifestStoreError::Unwritable);
 	}
@@ -101,6 +109,11 @@ std::expected<std::vector<std::uint8_t>, ManifestStoreError> ManifestStore::Load
 		return std::unexpected(ManifestStoreError::Unreadable);
 	}
 
+	const Blake3Hasher hasher;
+	if (hasher.Hash(std::as_bytes(std::span(sealed))).ToHex() != digestHex) {
+		return std::unexpected(ManifestStoreError::DigestRejected);
+	}
+
 	return sealed;
 }
 
@@ -109,11 +122,6 @@ std::filesystem::path ManifestStore::PathFor(const std::string_view digestHex) c
 }
 
 bool ManifestStore::Holds(const std::string_view digestHex) const {
-	if (!IsDigestHex_(digestHex)) {
-		return false;
-	}
-
-	std::error_code failure;
-	return std::filesystem::is_regular_file(PathFor_(digestHex), failure);
+	return Load(digestHex).has_value();
 }
 }

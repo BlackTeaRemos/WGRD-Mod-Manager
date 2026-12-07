@@ -28,12 +28,105 @@ std::string ModMetadataReader::Field_(const void* document, const std::string_vi
 	return value;
 }
 
+bool ModMetadataReader::LayerSupported_(const void* document) {
+    const auto& parsed = *static_cast<const nlohmann::json*>(document);
+    const auto ndf = parsed.find("ndf");
+    const auto packs = parsed.find("packs");
+    if (ndf == parsed.end() || !ndf->is_object() || packs == parsed.end() || !packs->is_array()) {
+        return false;
+    }
+    if (!ndf->contains("format") || !ndf->at("format").is_number_integer()
+        || (ndf->at("format") != 1 && ndf->at("format") != 2)
+        || !ndf->contains("documents") || !ndf->at("documents").is_array()) {
+        return false;
+    }
+    const std::string identity = Field_(&*ndf, "mod_id");
+    if (identity.empty() || identity.size() > 128
+        || !std::ranges::all_of(identity, [](const char value) {
+            return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z')
+                || (value >= '0' && value <= '9') || value == '-' || value == '_' || value == '.';
+        }) || Field_(&*ndf, "baseline_pack").empty()) {
+        return false;
+    }
+    if (!std::ranges::all_of(*packs, [](const auto& pack) {
+        return pack.is_string() && !pack.template get_ref<const std::string&>().empty();
+    })) {
+        return false;
+    }
+
+    const auto baseline = parsed.find("baseline");
+    const bool hasBaseline = baseline != parsed.end() && !baseline->is_null();
+    if ((ndf->at("format") == 2) != hasBaseline) {
+        return false;
+    }
+    if (hasBaseline && (!baseline->is_object() || baseline->size() != 4
+        || !baseline->contains("contractVersion") || !baseline->at("contractVersion").is_number_integer()
+        || baseline->at("contractVersion") != 1 || Field_(&*baseline, "gameRevision").empty()
+        || !baseline->contains("parents") || !baseline->at("parents").is_array()
+        || baseline->at("parents").size() > 256
+        || !baseline->contains("documents") || !baseline->at("documents").is_array())) {
+        return false;
+    }
+
+    const auto resources = parsed.find("resources");
+    if (resources != parsed.end() && !resources->is_null()) {
+        if (!hasBaseline || !resources->is_object() || resources->size() != 2
+            || !resources->contains("format") || !resources->at("format").is_number_integer()
+            || resources->at("format") != 1
+            || !resources->contains("entries") || !resources->at("entries").is_array()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ModMetadataReader::HasAppendTier_(const std::filesystem::path& modDirectory) {
+    std::error_code failure;
+    std::filesystem::directory_iterator entries(modDirectory, failure);
+    const std::filesystem::directory_iterator end;
+    for (; entries != end; entries.increment(failure)) {
+        if (failure) {
+            return false;
+        }
+        const std::string name = entries->path().filename().string();
+        if (name.empty() || name.front() == '.') {
+            continue;
+        }
+        if (!entries->is_directory(failure)) {
+            if (failure) {
+                return false;
+            }
+            continue;
+        }
+        const std::filesystem::path candidate = entries->path() / "NDF_Win.dat";
+        const bool exists = std::filesystem::exists(candidate, failure);
+        if (failure) {
+            return false;
+        }
+        if (exists && std::filesystem::is_regular_file(candidate, failure)) {
+            return true;
+        }
+        if (failure) {
+            return false;
+        }
+    }
+    return false;
+}
+
 domain::ModMetadata ModMetadataReader::Read(const std::filesystem::path& modDirectory) {
 	domain::ModMetadata metadata;
 
-	const std::filesystem::path manifest = modDirectory / std::string(FILE_NAME);
+    std::filesystem::path manifest = modDirectory / std::string(FILE_NAME);
+    bool legacy = false;
 
 	std::error_code failure;
+    if (!std::filesystem::exists(manifest, failure)) {
+        if (failure) {
+            return metadata;
+        }
+        manifest = modDirectory / std::string(LEGACY_FILE_NAME);
+        legacy = true;
+    }
 	if (!std::filesystem::is_regular_file(manifest, failure) || failure) {
 		return metadata;
 	}
@@ -61,15 +154,20 @@ domain::ModMetadata ModMetadataReader::Read(const std::filesystem::path& modDire
 	metadata.createdWith = Field_(&parsed, "created_with");
 	metadata.tier = Field_(&parsed, "tier");
 	const std::string delivery = Field_(&parsed, "delivery");
+    metadata.appendsTier = delivery == "append" && HasAppendTier_(modDirectory);
 	if (delivery == "layered") {
 		const bool tierValid = !metadata.tier.empty() && metadata.tier.size() <= 31
 			&& std::ranges::all_of(metadata.tier, [](const char value) {
 				return value >= '0' && value <= '9';
 			});
-		const bool layerValid = parsed.contains("ndf") && parsed.at("ndf").is_object()
-			&& parsed.at("ndf").contains("format") && parsed.at("ndf").at("format") == 1
-			&& parsed.at("ndf").contains("documents") && parsed.at("ndf").at("documents").is_array();
-		metadata.delivery = tierValid && layerValid ? domain::ModDelivery::Layered : domain::ModDelivery::Unsupported;
+        bool tierDirectory = false;
+        if (tierValid) {
+            const std::filesystem::path path = modDirectory / metadata.tier;
+            const bool exists = std::filesystem::exists(path, failure);
+            tierDirectory = !failure && (!exists || std::filesystem::is_directory(path, failure));
+        }
+        metadata.delivery = !legacy && tierDirectory && LayerSupported_(&parsed)
+            ? domain::ModDelivery::Layered : domain::ModDelivery::Unsupported;
 	} else if ((!delivery.empty() && delivery != "append" && delivery != "replace")
 		|| (parsed.contains("delivery") && !parsed.at("delivery").is_string())) {
 		metadata.delivery = domain::ModDelivery::Unsupported;

@@ -127,7 +127,7 @@ std::expected<std::string, domain::PayloadPathError> PayloadPathPolicy::Normalis
 		return std::string(ExtensionPackageContract::FILE_NAME);
 	}
 
-	if (ToUpper_(leaf) == ToUpper_(METADATA_NAME)) {
+    if (ToUpper_(leaf) == ToUpper_(METADATA_NAME) || ToUpper_(leaf) == "WRD_MOD.JSON") {
 		if (components.size() != 1) {
 			return std::unexpected(domain::PayloadPathError::MetadataOutOfPlace);
 		}
@@ -141,6 +141,12 @@ std::expected<std::string, domain::PayloadPathError> PayloadPathPolicy::Normalis
 		if (ToUpper_(leaf) == "INTERFACE.RULES.BIN") {
 			return std::string("interface.rules.bin");
 		}
+        if (ToUpper_(leaf) == "RUNTIME-CAPABILITIES.WSD") {
+            return std::string("runtime-capabilities.wsd");
+        }
+        if (ToUpper_(leaf) == "NATIVE-RTTI.RUNTIME.WSD") {
+            return std::string("native-rtti.runtime.wsd");
+        }
 	}
 
 	if (ToUpper_(leaf).ends_with(".NDFD")) {
@@ -149,6 +155,13 @@ std::expected<std::string, domain::PayloadPathError> PayloadPathPolicy::Normalis
 		}
 		return normalised;
 	}
+
+    if (ToUpper_(leaf).ends_with(".RSDELTA")) {
+        if (components.size() < 2 || ToUpper_(components.front()) != "RESOURCES" || leaf.size() <= 8) {
+            return std::unexpected(domain::PayloadPathError::ExtensionNotAllowed);
+        }
+        return normalised;
+    }
 
 	if (!HasPayloadExtension_(leaf)) {
 		return std::unexpected(domain::PayloadPathError::ExtensionNotAllowed);

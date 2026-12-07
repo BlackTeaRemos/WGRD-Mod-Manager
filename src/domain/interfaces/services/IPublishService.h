@@ -60,9 +60,9 @@ public:
 
 	[[nodiscard]] virtual PublishProgress Progress() const = 0;
 
-	[[nodiscard]] virtual const std::vector<PublishedRelease>& History() const = 0;
+	[[nodiscard]] virtual std::vector<PublishedRelease> History() const = 0;
 
-	[[nodiscard]] virtual const std::string& LastMessage() const = 0;
+	[[nodiscard]] virtual std::string LastMessage() const = 0;
 };
 
 inline IPublishService::~IPublishService() = default;

@@ -19,6 +19,7 @@ struct ModMetadata {
 	std::size_t packCount = 0;
 	ModDelivery delivery = ModDelivery::Current;
 	std::string tier;
+    bool appendsTier = false;
 
 	bool operator==(const ModMetadata& other) const = default;
 };

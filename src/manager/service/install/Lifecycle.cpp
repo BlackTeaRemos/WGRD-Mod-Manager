@@ -98,10 +98,8 @@ void InstallService::Poll() {
 
 void InstallService::Cancel() {
 	_abandoned = true;
-	_fetcher->Cancel();
-
 	JoinWorker_();
-
+	_fetcher->Cancel();
 	_abandoned = false;
 
 	const bool wasBusy = _busy.exchange(false);

@@ -48,6 +48,7 @@ wgrd_add_module(manager
         profile/game/Vault.cpp
         service/profile/Service.h
         service/profile/Service.cpp
+        service/profile/Activation.cpp
         service/order/Service.h
         service/order/Service.cpp
         trust/SodiumRuntime.h

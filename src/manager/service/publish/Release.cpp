@@ -72,13 +72,13 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 ) {
 	const auto identity = _keyStore.Identity();
 	if (!identity.has_value()) {
-		_message = text::NO_UNLOCKED_KEY;
+		SetMessage_(text::NO_UNLOCKED_KEY);
 		return std::unexpected(domain::PublishError::KeyLocked);
 	}
 
 	const std::string identifier = identity->fingerprint.ToHex() + "/" + std::string(folder);
 	if (ModNameOwnership::Conflicts(folder, identifier, *_catalogue, &_installed)) {
-		_message = "Mod name already used";
+		SetMessage_("Mod name already used");
 		return std::unexpected(domain::PublishError::NameConflict);
 	}
 	const std::uint64_t version = NextVersion_(identity->fingerprint, std::string(folder));
@@ -97,12 +97,12 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 	);
 
 	if (!manifest.has_value()) {
-		_message = std::string(DescribeBuild(manifest.error()));
+		SetMessage_(std::string(DescribeBuild(manifest.error())));
 		return std::unexpected(domain::PublishError::ManifestBuildFailed);
 	}
 
 	if (ModNameOwnership::Conflicts(folder, identifier, *_catalogue, &_installed)) {
-		_message = "Mod name already used";
+		SetMessage_("Mod name already used");
 		return std::unexpected(domain::PublishError::NameConflict);
 	}
 
@@ -112,13 +112,13 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 
 	const auto sealed = _signer.Seal(payload);
 	if (!sealed.has_value()) {
-		_message = text::SIGN_FAILED;
+		SetMessage_(text::SIGN_FAILED);
 		return std::unexpected(domain::PublishError::SignFailed);
 	}
 
 	const auto torrent = _torrentBuilder->Build(*manifest, _modsDirectory / folder, *sealed);
 	if (!torrent.has_value()) {
-		_message = text::TORRENT_BUILD_FAILED;
+		SetMessage_(text::TORRENT_BUILD_FAILED);
 		return std::unexpected(domain::PublishError::ManifestBuildFailed);
 	}
 
@@ -126,7 +126,7 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 
 	const auto announce = _announcer.Announce(*manifest, *sealed, torrent->infoHash);
 	if (!announce.has_value()) {
-		_message = text::ANNOUNCE_FAILED;
+		SetMessage_(text::ANNOUNCE_FAILED);
 		return std::unexpected(domain::PublishError::AnnounceFailed);
 	}
 
@@ -134,13 +134,13 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 
 	const auto stored = _store.Save(manifestDigest, *sealed);
 	if (!stored.has_value()) {
-		_message = text::MANIFEST_STORE_FAILED;
+		SetMessage_(text::MANIFEST_STORE_FAILED);
 		return std::unexpected(domain::PublishError::StoreFailed);
 	}
 
 	const auto accepted = _receiver->Accept(AnnounceCodec::Encode(*announce));
 	if (!accepted.has_value()) {
-		_message = std::string(DescribeRejection(accepted.error()));
+		SetMessage_(std::string(DescribeRejection(accepted.error())));
 		return std::unexpected(domain::PublishError::AnnounceFailed);
 	}
 
@@ -151,7 +151,7 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 		}
 	);
 	if (!recorded) {
-		_message = text::MANIFEST_STORE_FAILED;
+		SetMessage_(text::MANIFEST_STORE_FAILED);
 		return std::unexpected(domain::PublishError::StoreFailed);
 	}
 
@@ -167,8 +167,11 @@ std::expected<domain::PublishedRelease, domain::PublishError> PublishService::Pu
 		identifier, manifest->ModName(), version, manifest->TotalBytes(), manifest->ChunkCount(), manifest->Files().size(), manifestDigest
 	};
 
-	_history.push_back(release);
-	_message = std::string(text::PUBLISHED_PREFIX) + manifest->ModName();
+	{
+		const std::scoped_lock lock(_progressGuard);
+		_history.push_back(release);
+		_message = std::string(text::PUBLISHED_PREFIX) + manifest->ModName();
+	}
 
 	return release;
 }

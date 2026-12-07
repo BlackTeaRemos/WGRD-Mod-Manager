@@ -150,3 +150,40 @@ TEST_CASE("Extension sidecars rejected") {
 	RequireRejected("extensions.required", PayloadPathError::ExtensionNotAllowed);
 	RequireRejected("fpv_descriptor_lifetime.log", PayloadPathError::ExtensionNotAllowed);
 }
+
+TEST_CASE("Layered payload paths allowed") {
+    RequireAccepted("ndf/document.ndfd", "ndf/document.ndfd");
+    RequireAccepted("resources/asset.rsdelta", "resources/asset.rsdelta");
+    RequireAccepted(R"(RESOURCES\ASSET.RSDELTA)", "RESOURCES/ASSET.RSDELTA");
+}
+
+TEST_CASE("Resource deltas stay scoped") {
+    RequireRejected("asset.rsdelta", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("ndf/asset.rsdelta", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("other/asset.rsdelta", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("resources/.rsdelta", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("resources/asset.rsdelta.exe", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("resources/../asset.rsdelta", PayloadPathError::Traversal);
+    RequireRejected("resources/asset.rsdelta:extra", PayloadPathError::AlternateStream);
+}
+
+TEST_CASE("Legacy metadata stays rooted") {
+    RequireAccepted("wrd_mod.json", "wrd_mod.json");
+    RequireAccepted("WRD_MOD.JSON", "WRD_MOD.JSON");
+    RequireRejected("nested/wrd_mod.json", PayloadPathError::MetadataOutOfPlace);
+    RequireRejected("other.json", PayloadPathError::ExtensionNotAllowed);
+}
+
+TEST_CASE("Runtime source declarations allowed") {
+    RequireAccepted("runtime-capabilities.wsd", "runtime-capabilities.wsd");
+    RequireAccepted("native-rtti.runtime.wsd", "native-rtti.runtime.wsd");
+    RequireAccepted("RUNTIME-CAPABILITIES.WSD", "runtime-capabilities.wsd");
+    RequireAccepted("NATIVE-RTTI.RUNTIME.WSD", "native-rtti.runtime.wsd");
+}
+
+TEST_CASE("Runtime declarations stay scoped") {
+    RequireRejected("nested/runtime-capabilities.wsd", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("nested/native-rtti.runtime.wsd", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("other.wsd", PayloadPathError::ExtensionNotAllowed);
+    RequireRejected("runtime-capabilities.wsd.exe", PayloadPathError::ExtensionNotAllowed);
+}

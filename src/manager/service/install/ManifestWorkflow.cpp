@@ -48,6 +48,10 @@ std::expected<void, domain::InstallStartError> InstallService::Start_(std::strin
 			return std::unexpected(decoded.error());
 		}
 
+		if (decoded->Identifier() != announce->Identifier() || decoded->Version() != announce->version) {
+			return std::unexpected(domain::InstallStartError::ManifestRejected);
+		}
+
 		manifest = *decoded;
 	}
 

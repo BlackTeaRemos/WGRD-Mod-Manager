@@ -177,7 +177,7 @@ void PublishScreen::DrawHistory_(
 
 	float rowY = cursorY + design::HeadingHeight(design::HeadingLevel::Minor);
 
-	const std::vector<domain::PublishedRelease>& history = publish->History();
+	const std::vector<domain::PublishedRelease> history = publish->History();
 
 	if (history.empty()) {
 		ScreenToolbar::Placeholder(area, rowY, text::publish::HISTORY_EMPTY);

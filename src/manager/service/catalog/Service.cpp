@@ -57,7 +57,7 @@ domain::CatalogRow CatalogService::Describe_(
 	}
 
 	const auto authenticated = _authenticator->Authenticate(*sealed);
-	if (!authenticated.has_value()) {
+	if (!authenticated.has_value() || authenticated->fingerprint != announce.publisher) {
 		return row;
 	}
 
@@ -66,7 +66,9 @@ domain::CatalogRow CatalogService::Describe_(
 		return row;
 	}
 
-	if (manifest->Identifier() != announce.Identifier() || manifest->Version() != announce.version) {
+	if (manifest->Publisher() != authenticated->fingerprint
+	    || manifest->Identifier() != announce.Identifier()
+	    || manifest->Version() != announce.version) {
 		return row;
 	}
 
@@ -121,12 +123,15 @@ void CatalogService::Seed_(const domain::SignedAnnounce& announce, domain::Catal
 	}
 
 	const auto authenticated = _authenticator->Authenticate(*sealed);
-	if (!authenticated.has_value()) {
+	if (!authenticated.has_value() || authenticated->fingerprint != announce.publisher) {
 		return;
 	}
 
 	const auto manifest = _codec->Decode(authenticated->payload);
-	if (!manifest.has_value()) {
+	if (!manifest.has_value()
+	    || manifest->Publisher() != authenticated->fingerprint
+	    || manifest->Identifier() != announce.Identifier()
+	    || manifest->Version() != announce.version) {
 		return;
 	}
 

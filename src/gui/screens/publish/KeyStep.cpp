@@ -6,6 +6,7 @@
 #include "gui/design/Tokens.h"
 #include "gui/text/PublishText.h"
 
+#include <string>
 #include <string_view>
 
 namespace wgrd::gui {
@@ -121,9 +122,10 @@ float PublishKeyStep::Draw(
 
 	cursorY += 28.0f;
 
+	const std::string message = notice.empty() ? publish->LastMessage() : notice;
 	design::TextAt(
 		ImVec2(left, cursorY),
-		notice.empty() ? std::string_view(publish->LastMessage()) : std::string_view(notice),
+		message,
 		notice.empty() ? tokens::SECONDARY : tokens::FAILURE,
 		10.0f
 	);

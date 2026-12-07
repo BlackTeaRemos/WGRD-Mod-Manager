@@ -78,7 +78,7 @@ float OrderScreen::DrawDetails_(
 		field(text::order::FIELD_REVISION, metadata.builtFromRevision);
 		field(text::order::FIELD_PACKS, std::to_string(metadata.packCount));
 		field("Format", metadata.delivery == domain::ModDelivery::Layered ? "layered"
-			: metadata.delivery == domain::ModDelivery::Current ? "single mod" : "unsupported");
+            : metadata.delivery == domain::ModDelivery::Current ? "native baseline" : "unsupported");
 	} else {
 		design::TextAt(ImVec2(left, cursorY + 3.0f), text::order::NO_MANIFEST, tokens::ADVISORY, 10.0f);
 		cursorY += 15.0f;

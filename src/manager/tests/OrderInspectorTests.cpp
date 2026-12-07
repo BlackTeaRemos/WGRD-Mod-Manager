@@ -20,13 +20,15 @@ InstallFolder MakeFolder(const std::string_view name) {
 }
 
 InstalledMod MakeMod(const std::string_view name, std::vector<std::uint32_t> builds,
-	wgrd::domain::ModDelivery delivery = wgrd::domain::ModDelivery::Current) {
+    wgrd::domain::ModDelivery delivery = wgrd::domain::ModDelivery::Current,
+    const bool appendsTier = false) {
 	std::vector<GameBuild> parsed;
 	for (const std::uint32_t build : builds) {
 		parsed.emplace_back(build);
 	}
 	wgrd::domain::ModMetadata metadata;
 	metadata.delivery = delivery;
+    metadata.appendsTier = appendsTier;
 	return InstalledMod{MakeFolder(name), std::move(parsed), std::move(metadata)};
 }
 }
@@ -82,4 +84,82 @@ TEST_CASE("emits no other category") {
 	for (const Annotation& annotation : inspector.Inspect(order, installed)) {
 		REQUIRE(annotation.category == AnnotationCategory::FolderAbsent);
 	}
+}
+
+TEST_CASE("Native baseline permits layers") {
+    const LoadOrder order(std::vector{
+        OrderEntry{MakeFolder("baseline"), true},
+        OrderEntry{MakeFolder("layer"), true},
+        OrderEntry{MakeFolder("disabled"), false}
+    });
+    const std::vector<InstalledMod> installed{
+        MakeMod("baseline", {131635}),
+        MakeMod("layer", {}, wgrd::domain::ModDelivery::Layered),
+        MakeMod("disabled", {131635})
+    };
+
+    const OrderInspector inspector;
+    REQUIRE(inspector.Inspect(order, installed).empty());
+}
+
+TEST_CASE("Multiple native baselines rejected") {
+    const LoadOrder order(std::vector{
+        OrderEntry{MakeFolder("first"), true},
+        OrderEntry{MakeFolder("second"), true},
+        OrderEntry{MakeFolder("layer"), true}
+    });
+    const std::vector<InstalledMod> installed{
+        MakeMod("first", {131635}),
+        MakeMod("second", {131635}),
+        MakeMod("layer", {}, wgrd::domain::ModDelivery::Layered)
+    };
+
+    const OrderInspector inspector;
+    const auto annotations = inspector.Inspect(order, installed);
+    REQUIRE(annotations.size() == 2);
+    for (const auto& annotation : annotations) {
+        REQUIRE(annotation.category == AnnotationCategory::DeliveryIsolation);
+    }
+}
+
+TEST_CASE("Replace preserves layered capacity") {
+    std::vector<OrderEntry> entries{OrderEntry{MakeFolder("baseline"), true}};
+    std::vector<InstalledMod> installed{MakeMod("baseline", {131635})};
+    for (std::size_t index = 0; index < 32; ++index) {
+        const std::string name = "layer" + std::to_string(index);
+        entries.push_back(OrderEntry{MakeFolder(name), true});
+        installed.push_back(MakeMod(name, {}, wgrd::domain::ModDelivery::Layered));
+    }
+    const OrderInspector inspector;
+    REQUIRE(inspector.Inspect(LoadOrder(entries), installed).empty());
+
+    entries.push_back(OrderEntry{MakeFolder("overflow"), true});
+    installed.push_back(MakeMod("overflow", {}, wgrd::domain::ModDelivery::Layered));
+    const auto annotations = inspector.Inspect(LoadOrder(entries), installed);
+    REQUIRE(annotations.size() == 33);
+    for (const auto& annotation : annotations) {
+        REQUIRE(annotation.category == AnnotationCategory::LayerLimit);
+    }
+}
+
+TEST_CASE("Append tier consumes capacity") {
+    std::vector<OrderEntry> entries{OrderEntry{MakeFolder("baseline"), true}};
+    std::vector<InstalledMod> installed{
+        MakeMod("baseline", {131635}, wgrd::domain::ModDelivery::Current, true)
+    };
+    for (std::size_t index = 0; index < 31; ++index) {
+        const std::string name = "layer" + std::to_string(index);
+        entries.push_back(OrderEntry{MakeFolder(name), true});
+        installed.push_back(MakeMod(name, {}, wgrd::domain::ModDelivery::Layered));
+    }
+    const OrderInspector inspector;
+    REQUIRE(inspector.Inspect(LoadOrder(entries), installed).empty());
+
+    entries.push_back(OrderEntry{MakeFolder("overflow"), true});
+    installed.push_back(MakeMod("overflow", {}, wgrd::domain::ModDelivery::Layered));
+    const auto annotations = inspector.Inspect(LoadOrder(entries), installed);
+    REQUIRE(annotations.size() == 32);
+    for (const auto& annotation : annotations) {
+        REQUIRE(annotation.category == AnnotationCategory::LayerLimit);
+    }
 }

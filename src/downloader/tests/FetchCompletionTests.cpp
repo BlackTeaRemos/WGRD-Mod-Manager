@@ -204,3 +204,33 @@ TEST_CASE("T20 terminal updates ignored") {
 		REQUIRE(after.stagingFolder == before.stagingFolder);
 	}
 }
+
+TEST_CASE("finished requires requested bytes") {
+    FetchState state;
+
+    REQUIRE(state.Reserve("test/mod", "staging", std::set<std::string>{"a.chunk"}));
+    state.MarkPrioritised(WANTED_BYTES);
+
+    for (int confirmation = 0; confirmation <= FetchState::COMPLETE_CONFIRMATIONS; ++confirmation) {
+        state.Update(1, WANTED_BYTES - 1, 0, true, true, 0);
+    }
+
+    REQUIRE(state.Snapshot().phase == FetchPhase::Downloading);
+
+    Settle(state, 0, 0);
+
+    REQUIRE(state.Snapshot().phase == FetchPhase::Complete);
+}
+
+TEST_CASE("empty priorities never complete") {
+    FetchState state;
+
+    REQUIRE(state.Reserve("test/mod", "staging", std::set<std::string>{"a.chunk"}));
+    state.MarkPrioritised(0);
+
+    for (int confirmation = 0; confirmation <= FetchState::COMPLETE_CONFIRMATIONS; ++confirmation) {
+        state.Update(1, 0, 0, true, true, 0);
+    }
+
+    REQUIRE(state.Snapshot().phase == FetchPhase::Downloading);
+}

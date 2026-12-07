@@ -39,6 +39,8 @@ public:
 	[[nodiscard]] bool HoldsGameProfile(std::string_view name) const;
 
 private:
+	[[nodiscard]] static bool Write_(const std::filesystem::path& path, std::string_view contents);
+
 	[[nodiscard]] std::filesystem::path PathFor_(std::string_view name) const;
 
 	std::filesystem::path _folder;

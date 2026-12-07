@@ -234,3 +234,47 @@ TEST_CASE("cancel clears destinations after removal confirms") {
 
 	REQUIRE(session.RegisteredDestinations() == 0);
 }
+
+TEST_CASE("fetch rejects absent entries") {
+    const TemporaryTree seederTree("seed-missing-entry");
+    const TemporaryTree leecherTree("leech-missing-entry");
+    const ModManifest manifest = BuildManifest({20000});
+
+    const std::filesystem::path modFolder = seederTree.Root() / "mod";
+    WritePayload(modFolder / "packs" / "ZZ_Win.dat", manifest.TotalBytes());
+
+    const std::filesystem::path sealedPath = seederTree.Root() / "manifest.wgrdm";
+    WriteSealed(sealedPath);
+
+    const ChunkSetTorrentBuilder builder;
+    const auto torrent = builder.Build(manifest, modFolder, std::vector<std::uint8_t>(512, 0x5A));
+    REQUIRE(torrent.has_value());
+
+    TorrentSession seeder(seederTree.Root(), std::string(LOOPBACK), false);
+    REQUIRE(AwaitPort(seeder) != 0);
+    REQUIRE(seeder.Announce(manifest, modFolder, sealedPath).has_value());
+
+    TorrentSession leecher(leecherTree.Root(), std::string(LOOPBACK), false);
+    REQUIRE(AwaitPort(leecher) != 0);
+
+    REQUIRE(leecher.Begin(
+        "test/angel_maps",
+        torrent->infoHash,
+        leecherTree.Root() / "staging",
+        {ChunkFileNaming::FileNameFor(DigestFor(0)), ChunkFileNaming::FileNameFor(DigestFor(7))},
+        {},
+        false
+    ).has_value());
+
+    leecher.ConnectLocalPeer(seeder.ListenPort());
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (std::chrono::steady_clock::now() < deadline && leecher.Fetch().Busy()) {
+        seeder.Poll();
+        leecher.Poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+
+    REQUIRE(leecher.Fetch().phase == FetchPhase::Failed);
+    REQUIRE(leecher.Fetch().lastFailure == "fetch files missing");
+}

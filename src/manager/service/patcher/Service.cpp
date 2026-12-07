@@ -101,7 +101,7 @@ void PatcherService::RunCheck_() {
         _gameRoot / std::string(PatcherInstaller::MODS_FOLDER)
     );
 
-    const bool current = _status.present && _status.installedTag == latest->tag;
+    const bool current = _status.present && _status.layeredReady && _status.installedTag == latest->tag;
 
     _status.phase = current ? domain::UpdatePhase::UpToDate : domain::UpdatePhase::Available;
     _status.message = current
@@ -168,15 +168,18 @@ void PatcherService::RunInstall_() {
         return;
     }
 
-    const bool marked = _marker.Write(target->tag);
-    (void)marked;
+    const bool present = PatcherInstaller::Installed(_gameRoot);
+    const bool ready = present && PatcherInstaller::LayeredInstalled(_gameRoot);
+    const bool marked = ready && _marker.Write(target->tag);
+    const std::string installedTag = _marker.Read();
 
     const std::scoped_lock lock(_guard);
 
-    _status.present = true;
-    _status.layeredReady = PatcherInstaller::LayeredInstalled(_gameRoot);
-    _status.installedTag = target->tag;
-    _status.phase = domain::UpdatePhase::UpToDate;
-    _status.message = std::string(text::PATCHER_INSTALLED);
+    _status.present = present;
+    _status.layeredReady = ready;
+    _status.installedTag = installedTag;
+    _status.phase = marked ? domain::UpdatePhase::UpToDate : domain::UpdatePhase::Failed;
+    _status.message = !ready ? std::string(text::PATCHER_INSTALL_FAILED)
+        : !marked ? "patcher marker failed" : std::string(text::PATCHER_INSTALLED);
 }
 }

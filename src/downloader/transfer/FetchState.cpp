@@ -200,7 +200,7 @@ void FetchState::Update(
 	_fetch.pendingWrites = pendingWrites;
 	_fetch.settling = _prioritised && (finished || wantedComplete) && !writesSettled;
 
-	if (!_prioritised || !writesSettled || !(finished || wantedComplete)) {
+	if (!_prioritised || !writesSettled || !wantedComplete) {
 		_settledPolls = 0;
 		return;
 	}

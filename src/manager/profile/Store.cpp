@@ -97,25 +97,41 @@ std::vector<domain::Profile> ProfileStore::LoadAll() const {
 	return profiles;
 }
 
+bool ProfileStore::Write_(const std::filesystem::path& path, const std::string_view contents) {
+    std::error_code failure;
+    std::filesystem::create_directories(path.parent_path(), failure);
+    if (failure) {
+        return false;
+    }
+
+    std::filesystem::path temporary = path;
+    temporary += ".tmp";
+    std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+    if (!output) {
+        return false;
+    }
+    output.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+    output.flush();
+    output.close();
+    if (!output) {
+        std::filesystem::remove(temporary, failure);
+        return false;
+    }
+
+    std::filesystem::rename(temporary, path, failure);
+    if (failure) {
+        std::error_code cleanup;
+        std::filesystem::remove(temporary, cleanup);
+        return false;
+    }
+    return true;
+}
+
 bool ProfileStore::Save(const domain::Profile& profile) const {
-	if (!ProfileNameRule::Accepts(profile.Name())) {
-		return false;
-	}
-
-	std::error_code failure;
-	std::filesystem::create_directories(_folder, failure);
-	if (failure) {
-		return false;
-	}
-
-	std::ofstream output(PathFor_(profile.Name()), std::ios::binary | std::ios::trunc);
-	if (!output) {
-		return false;
-	}
-
-	output << ProfileCodec::Encode(profile) << "\n";
-
-	return static_cast<bool>(output);
+    if (!ProfileNameRule::Accepts(profile.Name())) {
+        return false;
+    }
+    return Write_(PathFor_(profile.Name()), ProfileCodec::Encode(profile) + "\n");
 }
 
 std::filesystem::path ProfileStore::GameProfilePathFor(const std::string_view name) const {
@@ -136,12 +152,47 @@ bool ProfileStore::Remove(const std::string_view name) const {
 		return false;
 	}
 
+	const std::filesystem::path profile = PathFor_(name);
+	const std::filesystem::path game = GameProfilePathFor(name);
+	std::filesystem::path staged = game;
+	staged += ".remove";
 	std::error_code failure;
-	std::filesystem::remove(GameProfilePathFor(name), failure);
+	if (!std::filesystem::is_regular_file(profile, failure) || failure) {
+		return false;
+	}
+	if (std::filesystem::exists(staged, failure) || failure) {
+		return false;
+	}
 
-	failure.clear();
+	const bool hasGame = std::filesystem::exists(game, failure);
+	if (failure) {
+		return false;
+	}
+	if (hasGame) {
+		if (!std::filesystem::is_regular_file(game, failure) || failure) {
+			return false;
+		}
+		std::filesystem::copy_file(game, staged, std::filesystem::copy_options::none, failure);
+		if (failure) {
+			std::error_code cleanup;
+			std::filesystem::remove(staged, cleanup);
+			return false;
+		}
+		if (!std::filesystem::remove(game, failure) || failure) {
+			std::error_code cleanup;
+			std::filesystem::remove(staged, cleanup);
+			return false;
+		}
+	}
 
-	return std::filesystem::remove(PathFor_(name), failure) && !failure;
+	if (!std::filesystem::remove(profile, failure) || failure) {
+		if (hasGame) {
+			std::error_code rollback;
+			std::filesystem::rename(staged, game, rollback);
+		}
+		return false;
+	}
+	return !hasGame || (std::filesystem::remove(staged, failure) && !failure);
 }
 
 std::string ProfileStore::ReadActive() const {
@@ -158,19 +209,6 @@ std::string ProfileStore::ReadActive() const {
 }
 
 bool ProfileStore::WriteActive(const std::string_view name) const {
-	std::error_code failure;
-	std::filesystem::create_directories(_folder, failure);
-	if (failure) {
-		return false;
-	}
-
-	std::ofstream output(_folder / std::string(ACTIVE_FILE), std::ios::binary | std::ios::trunc);
-	if (!output) {
-		return false;
-	}
-
-	output << name;
-
-	return static_cast<bool>(output);
+    return Write_(_folder / std::string(ACTIVE_FILE), name);
 }
 }

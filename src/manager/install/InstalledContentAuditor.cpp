@@ -61,7 +61,7 @@ InstalledContentAuditor::Audit InstalledContentAuditor::Examine(
 			);
 		}
 
-		if (fileDamage == 0) {
+		if (readable && fileDamage == 0) {
 			continue;
 		}
 

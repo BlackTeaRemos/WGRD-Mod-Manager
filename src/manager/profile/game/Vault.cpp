@@ -42,72 +42,91 @@ std::expected<void, GameProfileVaultError> GameProfileVault::Verify_(
 	return {};
 }
 
-std::expected<void, GameProfileVaultError> GameProfileVault::Capture(
-	const std::filesystem::path& live,
-	const std::filesystem::path& stored
+std::expected<void, GameProfileVaultError> GameProfileVault::Copy_(
+    const std::filesystem::path& source,
+    const std::filesystem::path& destination
 ) {
-	const auto verified = Verify_(live);
-	if (!verified.has_value()) {
-		return verified;
-	}
+    std::filesystem::path temporary = destination;
+    temporary += ".tmp";
+    std::error_code failure;
+    std::filesystem::copy_file(source, temporary, std::filesystem::copy_options::overwrite_existing, failure);
+    if (failure) {
+        std::error_code cleanup;
+        if (std::filesystem::is_regular_file(temporary, cleanup)) {
+            std::filesystem::remove(temporary, cleanup);
+        }
+        return std::unexpected(GameProfileVaultError::CopyFailed);
+    }
+    std::filesystem::rename(temporary, destination, failure);
+    if (failure) {
+        std::error_code cleanup;
+        std::filesystem::remove(temporary, cleanup);
+        return std::unexpected(GameProfileVaultError::CopyFailed);
+    }
+    return {};
+}
 
-	std::error_code failure;
-	std::filesystem::create_directories(stored.parent_path(), failure);
+std::expected<void, GameProfileVaultError> GameProfileVault::Capture(
+    const std::filesystem::path& live,
+    const std::filesystem::path& stored
+) {
+    const auto verified = Verify_(live);
+    if (!verified.has_value()) {
+        return verified;
+    }
 
-	std::filesystem::copy_file(
-		live,
-		stored,
-		std::filesystem::copy_options::overwrite_existing,
-		failure
-	);
-
-	if (failure) {
-		return std::unexpected(GameProfileVaultError::CopyFailed);
-	}
-
-	return {};
+    std::error_code failure;
+    if (!stored.parent_path().empty()) {
+        std::filesystem::create_directories(stored.parent_path(), failure);
+    }
+    if (failure) {
+        return std::unexpected(GameProfileVaultError::CopyFailed);
+    }
+    return Copy_(live, stored);
 }
 
 std::expected<void, GameProfileVaultError> GameProfileVault::Restore(
-	const std::filesystem::path& stored,
-	const std::filesystem::path& live
+    const std::filesystem::path& stored,
+    const std::filesystem::path& live
 ) {
-	const auto verified = Verify_(stored);
-	if (!verified.has_value()) {
-		return verified;
-	}
+    const auto verified = Verify_(stored);
+    if (!verified.has_value()) {
+        return verified;
+    }
 
-	std::error_code failure;
+    std::error_code failure;
+    const bool present = std::filesystem::exists(live, failure);
+    if (failure) {
+        return std::unexpected(GameProfileVaultError::BackupFailed);
+    }
+    if (present) {
+        if (!std::filesystem::is_regular_file(live, failure) || failure) {
+            return std::unexpected(GameProfileVaultError::BackupFailed);
+        }
+        std::filesystem::path backup = live;
+        backup += BACKUP_SUFFIX;
+        if (!Copy_(live, backup).has_value()) {
+            return std::unexpected(GameProfileVaultError::BackupFailed);
+        }
+    }
+    return Copy_(stored, live);
+}
 
-	if (std::filesystem::is_regular_file(live, failure) && !failure) {
-		const std::filesystem::path backup =
-				live.string() + std::string(BACKUP_SUFFIX);
+std::expected<void, GameProfileVaultError> GameProfileVault::Rollback(
+    const std::filesystem::path& live,
+    const bool hadLive
+) {
+    if (hadLive) {
+        std::filesystem::path backup = live;
+        backup += BACKUP_SUFFIX;
+        return Copy_(backup, live);
+    }
 
-		std::filesystem::copy_file(
-			live,
-			backup,
-			std::filesystem::copy_options::overwrite_existing,
-			failure
-		);
-
-		if (failure) {
-			return std::unexpected(GameProfileVaultError::BackupFailed);
-		}
-	}
-
-	failure.clear();
-
-	std::filesystem::copy_file(
-		stored,
-		live,
-		std::filesystem::copy_options::overwrite_existing,
-		failure
-	);
-
-	if (failure) {
-		return std::unexpected(GameProfileVaultError::CopyFailed);
-	}
-
-	return {};
+    std::error_code failure;
+    std::filesystem::remove(live, failure);
+    if (failure) {
+        return std::unexpected(GameProfileVaultError::CopyFailed);
+    }
+    return {};
 }
 }

@@ -21,6 +21,7 @@ enum class InstallError {
 	, RemoteChunkCorrupt
 	, WriteFailed
 	, SwapFailed
+	, RemovalFailed
 	, ExtensionRejected
 };
 
@@ -80,6 +81,11 @@ private:
 		domain::IChunkSource& chunkSource,
 		bool skipPlaced,
 		InstallReport& report
+	) const;
+
+	[[nodiscard]] std::expected<void, InstallError> VerifyStagedFile_(
+		const domain::FilePlan& file,
+		const std::filesystem::path& modFolder
 	) const;
 
 	const domain::IContentHasher* _hasher;

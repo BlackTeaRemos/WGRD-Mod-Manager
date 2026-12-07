@@ -1,6 +1,7 @@
 #include "manager/hash/Blake3Hasher.h"
 #include "manager/install/ContentInstaller.h"
 #include "manager/install/EmptyChunkCatalogue.h"
+#include "manager/install/FetchPlanner.h"
 #include "manager/install/ManifestDiffer.h"
 #include "manager/manifest/Builder.h"
 #include "manager/payload/PayloadPathPolicy.h"
@@ -276,28 +277,22 @@ TEST_CASE("seeded update rewrites only the chunks that moved or changed") {
 
 	const InstallPlan updatePlan = differ.Diff(*heldManifest, consumer.Root(), *targetManifest, none);
 
-	for (const wgrd::domain::FilePlan& file : updatePlan.Files()) {
-		const std::filesystem::path target = consumer.Root() / file.path;
-		const std::filesystem::path staged =
-				std::filesystem::path(target.string() + std::string(ContentInstaller::STAGING_SUFFIX));
-
-		std::error_code failure;
-		std::filesystem::create_directories(staged.parent_path(), failure);
-
-		if (std::filesystem::is_regular_file(target, failure)) {
-			std::filesystem::copy_file(
-				target,
-				staged,
-				std::filesystem::copy_options::overwrite_existing,
-				failure
-			);
-		} else {
-			std::ofstream created(staged, std::ios::binary | std::ios::trunc);
-		}
-
-		failure.clear();
-		std::filesystem::resize_file(staged, static_cast<std::uintmax_t>(file.size), failure);
-		REQUIRE_FALSE(failure);
+	const wgrd::manager::FetchPlanner fetchPlanner(hasher);
+	const auto staged = fetchPlanner.Stage(updatePlan, consumer.Root(), ContentInstaller::STAGING_SUFFIX);
+	REQUIRE(staged.has_value());
+	REQUIRE(staged->destinations.size() == 1);
+	for (const wgrd::domain::ChunkDestination& destination : staged->destinations) {
+		std::fstream placed(destination.file, std::ios::binary | std::ios::in | std::ios::out);
+		REQUIRE(placed.good());
+		REQUIRE(destination.offset <= secondVersion.size());
+		REQUIRE(destination.length <= secondVersion.size() - destination.offset);
+		placed.seekp(static_cast<std::streamoff>(destination.offset));
+		placed.write(
+			reinterpret_cast<const char*>(secondVersion.data() + destination.offset),
+			static_cast<std::streamsize>(destination.length)
+		);
+		placed.close();
+		REQUIRE(placed.good());
 	}
 
 	PublisherChunkSource secondSource(*targetManifest, publisher.Root());
@@ -307,6 +302,7 @@ TEST_CASE("seeded update rewrites only the chunks that moved or changed") {
 	REQUIRE(secondSource.Served() == 0);
 	REQUIRE(updateReport->heldBytes == 63 * CHUNK_LENGTH);
 	REQUIRE(updateReport->filesWritten == 1);
+	REQUIRE(ReadBytes(consumer.Root() / "packs" / "ZZ_Win.dat") == secondVersion);
 }
 
 TEST_CASE("seeded update grows a file and fetches only the appended chunks") {

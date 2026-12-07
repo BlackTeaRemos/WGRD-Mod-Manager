@@ -74,15 +74,10 @@ int ManagerSession::Run() {
 	std::unique_ptr<wgrd::manager::AnnounceStore> announceStore;
 	std::unique_ptr<wgrd::manager::AnnounceReceiver> receiver;
 	std::unique_ptr<wgrd::manager::ManifestAuthenticator> authenticator;
-	std::unique_ptr<wgrd::manager::PublishService> publishService;
-	std::unique_ptr<wgrd::manager::CatalogService> catalogService;
 	std::unique_ptr<wgrd::manager::RegistryUpdateService> registryUpdater;
 	std::unique_ptr<wgrd::manager::PatcherService> patcherService;
 	std::unique_ptr<wgrd::manager::InstalledReleaseStore> installedStore;
 	std::unique_ptr<wgrd::manager::BaselineIndexService> baselineIndex;
-	std::unique_ptr<wgrd::manager::InstallService> installService;
-	std::unique_ptr<wgrd::manager::ModRemovalService> removalService;
-	std::unique_ptr<wgrd::manager::MirrorService> mirrorService;
 
 	const std::filesystem::path swarmSavePath = installation
 	                                            ? installation->modsDirectory
@@ -94,6 +89,12 @@ int ManagerSession::Run() {
 	diagnosticLog.Write("game_selected", installation ? "true" : "false");
 	wgrd::downloader::TorrentSession swarm(swarmSavePath,
 		std::string(wgrd::downloader::TorrentSession::PUBLIC_INTERFACES), true, &diagnosticLog);
+
+	std::unique_ptr<wgrd::manager::PublishService> publishService;
+	std::unique_ptr<wgrd::manager::CatalogService> catalogService;
+	std::unique_ptr<wgrd::manager::InstallService> installService;
+	std::unique_ptr<wgrd::manager::ModRemovalService> removalService;
+	std::unique_ptr<wgrd::manager::MirrorService> mirrorService;
 
 	if (installation) {
 		const std::filesystem::path dataDirectory = installation->modsDirectory / DATA_FOLDER;
