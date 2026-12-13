@@ -1,5 +1,7 @@
 # WGRD Mod Manager
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3Z02A8IZ4)
+
 A signed, peer to peer mod manager for Wargame: Red Dragon.
 
 ![The catalog, showing a signed mod and its manifest detail](.github/asset/catalog.png)
