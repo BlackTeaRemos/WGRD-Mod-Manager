@@ -133,7 +133,7 @@ TEST_CASE("install fetches a published mod into the mods folder") {
 
 	CopyingFetcher fetcher(*manifest, publisherMods / "angel_maps");
 
-	const wgrd::manager::InstalledReleaseStore installedStore(data.Root() / "installed");
+	const wgrd::manager::InstalledReleaseStore installedStore(consumer.Root() / "installed");
 
 	InstallService installService(
 		consumerMods,
