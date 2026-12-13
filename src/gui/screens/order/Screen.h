@@ -7,7 +7,6 @@
 #include "gui/screens/ScreenArea.h"
 #include "gui/screens/order/EntryList.h"
 #include "gui/screens/order/EditToolbar.h"
-#include "gui/screens/order/tip/DeckPreparation.h"
 
 namespace wgrd::gui {
 class OrderScreen {
@@ -23,6 +22,5 @@ private:
 
 	OrderEntryList _entries;
 	OrderEditToolbar _toolbar;
-	DeckPreparationTip _deckPreparationTip;
 };
 }

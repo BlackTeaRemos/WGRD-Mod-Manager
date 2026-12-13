@@ -151,6 +151,21 @@ domain::ModMetadata ModMetadataReader::Read(const std::filesystem::path& modDire
 	metadata.author = Field_(&parsed, "author");
 	metadata.description = Field_(&parsed, "description");
 	metadata.builtFromRevision = Field_(&parsed, "built_from_revision");
+	metadata.sourceRevision = domain::GameBuild::Parse(metadata.builtFromRevision);
+	const auto pin = parsed.find("pin_revision");
+	if (pin != parsed.end() && !pin->is_null()) {
+		const auto pinned = pin->is_string()
+			? domain::GameBuild::Parse(pin->get_ref<const std::string&>())
+			: pin->is_number_integer() ? domain::GameBuild::Parse(pin->dump()) : std::nullopt;
+		if (!pinned) {
+			metadata.sourceRevision.reset();
+		} else if (pinned->Value() != 0) {
+			metadata.sourceRevision = pinned;
+		}
+	}
+	if (metadata.sourceRevision && metadata.sourceRevision->Value() == 0) {
+		metadata.sourceRevision.reset();
+	}
 	metadata.createdWith = Field_(&parsed, "created_with");
 	metadata.tier = Field_(&parsed, "tier");
 	const std::string delivery = Field_(&parsed, "delivery");

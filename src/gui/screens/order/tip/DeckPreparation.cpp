@@ -5,21 +5,14 @@
 #include <imgui.h>
 
 namespace wgrd::gui {
-void DeckPreparationTip::Open() {
-	_requested = true;
-}
-
-void DeckPreparationTip::Draw(const domain::IWindowPreferences* preferences) {
-	if (!_loaded) {
-		_seen = preferences != nullptr && preferences->Load().deckPreparationSeen;
+void DeckPreparationTip::Draw(const domain::IWindowPreferences* preferences, const TutorialRequest request) {
+	if (!_loaded && preferences != nullptr && request != TutorialRequest::None) {
+		_seen = preferences->Load().deckPreparationSeen;
 		_loaded = true;
 	}
 	constexpr const char* TITLE = "Before playing with mods";
-	if (_requested) {
-		if (!_seen) {
-			ImGui::OpenPopup(TITLE);
-		}
-		_requested = false;
+	if (request == TutorialRequest::Restart || (request == TutorialRequest::FirstUse && !_seen)) {
+		ImGui::OpenPopup(TITLE);
 	}
 	bool open = true;
 	if (ModalSurface::Begin(TITLE, &open, 400.0f)) {

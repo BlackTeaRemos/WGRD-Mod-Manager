@@ -56,8 +56,10 @@ private:
 	ExitDialog _closeDialog;
 	bool _exitConfirmed = false;
 	bool _traySuggestionSeen = false;
+	bool _setupTutorialCompletionHandled = false;
 	ApplicationServices _services;
 	std::uint64_t _seenInstalls = 0;
+	std::uint64_t _seenOlderRevisionFirstInstalls = 0;
 	std::uint64_t _seenSettled = 0;
 	bool _started = false;
 	bool _drawing = false;

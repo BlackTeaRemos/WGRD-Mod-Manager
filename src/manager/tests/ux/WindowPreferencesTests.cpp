@@ -21,6 +21,7 @@ TEST_CASE("window preferences stay portable") {
 		preferences.backgroundOnClose = true;
 		preferences.traySuggestionSeen = true;
 		preferences.deckPreparationSeen = true;
+		preferences.setupTutorialSeen = true;
 		REQUIRE(store.Save(preferences));
 		const auto restored = store.Load();
 		REQUIRE(restored.left == -1200);
@@ -30,6 +31,31 @@ TEST_CASE("window preferences stay portable") {
 		REQUIRE(restored.backgroundOnClose);
 		REQUIRE(restored.traySuggestionSeen);
 		REQUIRE(restored.deckPreparationSeen);
+		REQUIRE(restored.setupTutorialSeen);
+	}
+
+	SECTION("Independent tutorial preferences") {
+		wgrd::domain::WindowPreferences preferences;
+		preferences.deckPreparationSeen = true;
+		REQUIRE(store.Save(preferences));
+		REQUIRE(store.Load().deckPreparationSeen);
+		REQUIRE_FALSE(store.Load().setupTutorialSeen);
+		preferences.deckPreparationSeen = false;
+		preferences.setupTutorialSeen = true;
+		REQUIRE(store.Save(preferences));
+		REQUIRE_FALSE(store.Load().deckPreparationSeen);
+		REQUIRE(store.Load().setupTutorialSeen);
+	}
+
+	SECTION("Missing setup preference") {
+		std::filesystem::create_directories(folder);
+		std::ofstream output(folder / "window.json");
+		output << R"({"left":0,"top":0,"width":1320,"height":770,"dpi":96,"positioned":true,"maximized":false,"backgroundOnClose":false,"deckPreparationSeen":true})";
+		output.close();
+		const auto restored = store.Load();
+		REQUIRE(restored.positioned);
+		REQUIRE(restored.deckPreparationSeen);
+		REQUIRE_FALSE(restored.setupTutorialSeen);
 	}
 
 	SECTION("invalid data uses defaults") {

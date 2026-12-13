@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <array>
 #include <imgui_internal.h>
+#include <string_view>
 
 TEST_CASE("screens render across sizes") {
 	using namespace wgrd::gui;
@@ -57,6 +58,38 @@ TEST_CASE("screens render across sizes") {
 	input.AddKeyEvent(ImGuiKey_2, true);
 	fixture.Draw(500.0f, 420.0f, state);
 	REQUIRE(state.ActiveScreen() == Screen::Order);
+}
+
+TEST_CASE("tutorial can be restarted") {
+	using namespace wgrd::gui;
+	tests::ScreenRenderFixture fixture;
+	REQUIRE(fixture.Ready());
+	ApplicationState state;
+	state.SetScreen(Screen::Catalog);
+	state.RequestTutorial(TutorialRequest::FirstUse);
+	fixture.Draw(800.0f, 420.0f, state);
+	fixture.Draw(800.0f, 420.0f, state);
+	const auto tutorialOpen = [] {
+		const auto& popups = ImGui::GetCurrentContext()->OpenPopupStack;
+		return !popups.empty() && popups.back().Window != nullptr &&
+			std::string_view(popups.back().Window->Name) == "Before playing with mods";
+	};
+	REQUIRE(tutorialOpen());
+	ImGuiIO& input = ImGui::GetIO();
+	input.AddKeyEvent(ImGuiKey_Escape, true);
+	fixture.Draw(800.0f, 420.0f, state);
+	input.AddKeyEvent(ImGuiKey_Escape, false);
+	fixture.Draw(800.0f, 420.0f, state);
+	REQUIRE_FALSE(tutorialOpen());
+	state.RequestTutorial(TutorialRequest::FirstUse);
+	fixture.Draw(800.0f, 420.0f, state);
+	REQUIRE_FALSE(tutorialOpen());
+	state.RequestTutorial(TutorialRequest::Restart);
+	state.RequestTutorial(TutorialRequest::FirstUse);
+	fixture.Draw(800.0f, 420.0f, state);
+	fixture.Draw(800.0f, 420.0f, state);
+	REQUIRE(tutorialOpen());
+	REQUIRE(state.ActiveScreen() == Screen::Catalog);
 }
 
 TEST_CASE("text input blocks navigation") {

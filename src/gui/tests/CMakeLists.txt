@@ -5,4 +5,5 @@ wgrd_add_tests(gui
         DpiViewportTests.cpp
         ScreenRenderFixture.cpp
         ScreenRenderTests.cpp
+        SetupTutorialTests.cpp
 )

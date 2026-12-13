@@ -16,7 +16,6 @@ public:
 		domain::ICatalogService* catalog);
 	[[nodiscard]] const std::string& Selected() const;
 	[[nodiscard]] float Bottom() const;
-	[[nodiscard]] bool ConsumeModEnabled();
 
 private:
 	[[nodiscard]] static bool Unverified_(domain::ICatalogService* catalog, const domain::InstallFolder& folder);
@@ -26,6 +25,5 @@ private:
 	std::string _selected;
 	OrderDragController _drag;
 	float _bottom = 0.0f;
-	bool _modEnabled = false;
 };
 }

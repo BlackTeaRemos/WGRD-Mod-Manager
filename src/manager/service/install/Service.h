@@ -63,6 +63,7 @@ public:
 	[[nodiscard]] domain::InstallProgress Progress() const override;
 
 	[[nodiscard]] std::uint64_t CompletedInstalls() const override;
+	[[nodiscard]] std::uint64_t CompletedOlderRevisionFirstInstalls() const override;
 	[[nodiscard]] std::uint64_t RequestedDownloads() const override;
 
 	[[nodiscard]] std::uint64_t SettledAttempts() const override;
@@ -134,6 +135,7 @@ private:
 	std::atomic<bool> _busy;
 	std::atomic<bool> _abandoned;
 	std::atomic<std::uint64_t> _completed;
+	std::atomic<std::uint64_t> _completedOlderRevisionFirstInstalls{0};
 	std::atomic<std::uint64_t> _requestedDownloads{0};
 	std::atomic<std::uint64_t> _settled;
 };

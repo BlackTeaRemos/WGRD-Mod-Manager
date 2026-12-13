@@ -148,6 +148,8 @@ wgrd_add_module(gui
         text/ProfilesText.h
         text/PublishText.h
         text/ModalText.h
+        state/SetupTutorial.h
+        state/SetupTutorial.cpp
         state/ApplicationServices.h
         state/ApplicationState.h
         state/ApplicationState.cpp

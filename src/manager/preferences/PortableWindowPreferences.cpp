@@ -70,6 +70,13 @@ domain::WindowPreferences PortableWindowPreferences::Load() const {
 		preferences.deckPreparationSeen = document["deckPreparationSeen"].get<bool>();
 	}
 
+	if (document.contains("setupTutorialSeen")) {
+		if (!document["setupTutorialSeen"].is_boolean()) {
+			return {};
+		}
+		preferences.setupTutorialSeen = document["setupTutorialSeen"].get<bool>();
+	}
+
 	if (preferences.width < 200 || preferences.height < 200 || preferences.dpi < 48 || preferences.dpi > 768) {
 		return {};
 	}
@@ -94,7 +101,8 @@ bool PortableWindowPreferences::Save(const domain::WindowPreferences& preference
 		{"maximized", preferences.maximized},
 		{"backgroundOnClose", preferences.backgroundOnClose},
 		{"traySuggestionSeen", preferences.traySuggestionSeen},
-		{"deckPreparationSeen", preferences.deckPreparationSeen}
+		{"deckPreparationSeen", preferences.deckPreparationSeen},
+		{"setupTutorialSeen", preferences.setupTutorialSeen}
 	};
 
 	std::ofstream output(_file, std::ios::binary | std::ios::trunc);

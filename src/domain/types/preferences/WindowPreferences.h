@@ -14,5 +14,6 @@ struct WindowPreferences {
 	bool backgroundOnClose = false;
 	bool traySuggestionSeen = false;
 	bool deckPreparationSeen = false;
+	bool setupTutorialSeen = false;
 };
 }

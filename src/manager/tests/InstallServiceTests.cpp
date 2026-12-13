@@ -63,6 +63,31 @@ TEST_CASE("install fetches a published mod into the mods folder") {
 
 	WritePayload(publisherMods / "angel_maps" / "packs" / "ZZ_Win.dat", 9000, 5);
 	WritePayload(publisherMods / "angel_maps" / "mod.json", 200, 9);
+	WritePayload(consumer.Root() / "Data/WarGame/PC/131544/NDF_Win.dat", 200, 3);
+
+	std::string metadata;
+	std::uint64_t expectedOlderInstalls = 0;
+	SECTION("Older pinned revision") {
+		metadata = R"({"pin_revision":116084,"built_from_revision":"131544"})";
+		expectedOlderInstalls = 1;
+	}
+	SECTION("Older source revision") {
+		metadata = R"({"built_from_revision":"116084"})";
+		expectedOlderInstalls = 1;
+	}
+	SECTION("Equal pinned revision") {
+		metadata = R"({"pin_revision":131544,"built_from_revision":"116084"})";
+	}
+	SECTION("Newer source revision") {
+		metadata = R"({"built_from_revision":"131545"})";
+	}
+	SECTION("Unknown revision") {
+	}
+	if (!metadata.empty()) {
+		std::ofstream output(publisherMods / "angel_maps" / "mod.json", std::ios::binary | std::ios::trunc);
+		output << metadata;
+		REQUIRE(output.good());
+	}
 
 	const FixedSizeChunker chunker;
 	const Blake3Hasher hasher;
@@ -126,12 +151,14 @@ TEST_CASE("install fetches a published mod into the mods folder") {
 	);
 
 	REQUIRE(installService.CompletedInstalls() == 0);
+	REQUIRE(installService.CompletedOlderRevisionFirstInstalls() == 0);
 
 	REQUIRE(installService.Start(published->identifier).has_value());
 
 	REQUIRE(AwaitPhase(installService, InstallPhase::Done, std::chrono::seconds(20)));
 
 	REQUIRE(installService.CompletedInstalls() == 1);
+	REQUIRE(installService.CompletedOlderRevisionFirstInstalls() == expectedOlderInstalls);
 
 	const wgrd::domain::InstallProgress progress = installService.Progress();
 
@@ -212,6 +239,7 @@ TEST_CASE("install fetches a published mod into the mods folder") {
 	REQUIRE(AwaitPhase(installService, InstallPhase::Done, std::chrono::seconds(20)));
 
 	REQUIRE(fetcher.Served() > servedBeforeRepair);
+	REQUIRE(installService.CompletedOlderRevisionFirstInstalls() == expectedOlderInstalls);
 
 	REQUIRE(ReadAll(installed / "packs" / "ZZ_Win.dat")
 		== ReadAll(publisherMods / "angel_maps" / "packs" / "ZZ_Win.dat")
@@ -225,7 +253,8 @@ TEST_CASE("reinstalling an unchanged mod fetches nothing") {
 	const std::filesystem::path publisherMods = publisher.Root() / "Mods";
 
 	WritePayload(publisherMods / "angel_maps" / "packs" / "ZZ_Win.dat", 9000, 5);
-
+	std::ofstream(publisherMods / "angel_maps" / "mod.json") << R"({"pin_revision":116084})";
+	WritePayload(publisher.Root() / "Data/WarGame/PC/131544/NDF_Win.dat", 200, 3);
 	const FixedSizeChunker chunker;
 	const Blake3Hasher hasher;
 	const PayloadPathPolicy pathPolicy;
@@ -286,6 +315,9 @@ TEST_CASE("reinstalling an unchanged mod fetches nothing") {
 		nullptr
 	);
 
+	REQUIRE(installedStore.Save(wgrd::domain::InstalledRelease{
+		published->identifier, manifest->ModName(), manifest->Version(), announce->manifestDigest.ToHex()
+	}));
 	const auto payloadStampBefore = std::filesystem::last_write_time(
 		publisherMods / "angel_maps" / "packs" / "ZZ_Win.dat"
 	);
@@ -293,6 +325,7 @@ TEST_CASE("reinstalling an unchanged mod fetches nothing") {
 	REQUIRE(installService.Start(published->identifier).has_value());
 	REQUIRE(AwaitPhase(installService, InstallPhase::Done, std::chrono::seconds(20)));
 
+	REQUIRE(installService.CompletedOlderRevisionFirstInstalls() == 0);
 	REQUIRE(installService.Progress().remoteChunks == 0);
 	REQUIRE(fetcher.Served() == 0);
 	REQUIRE(installService.Progress().heldBytes == 0);
@@ -303,7 +336,6 @@ TEST_CASE("reinstalling an unchanged mod fetches nothing") {
 	);
 
 	std::size_t stagedTwins = 0;
-
 	std::error_code walking;
 	std::filesystem::recursive_directory_iterator walker(publisherMods, walking);
 	const std::filesystem::recursive_directory_iterator walkEnd;

@@ -49,6 +49,23 @@ void SettingsPanel::Draw(ApplicationState& state, const ApplicationServices& ser
 	TransferSettings::Draw(state, services);
 	TrustSettings::Draw(services.registry);
 	UpdateSettings::Draw(state, services.updates);
+	ModalSection::Draw("Tutorial");
+	ImGui::BeginDisabled(services.patcher == nullptr || services.profiles == nullptr);
+	const bool restartSetup = ImGui::Button("Restart setup tutorial");
+	ImGui::EndDisabled();
+	if (restartSetup) {
+		state.Setup().Start();
+		state.SetScreen(Screen::Catalog);
+		state.CloseSettings();
+		ImGui::CloseCurrentPopup();
+		return;
+	}
+	if (ImGui::Button("Show compatibility tutorial")) {
+		state.RequestTutorial(TutorialRequest::Restart);
+		state.CloseSettings();
+		ImGui::CloseCurrentPopup();
+		return;
+	}
 	ImGui::Separator();
 	if (ImGui::Button("Done") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
 		state.CloseSettings();

@@ -15,7 +15,7 @@ private:
 	[[nodiscard]] static float DrawManager_(ImVec2 origin, float cursor, bool detailed,
 		ApplicationState& state, const ApplicationServices& services);
 	[[nodiscard]] static float DrawPatcher_(ImVec2 origin, float cursor, bool detailed,
-		const ApplicationServices& services);
+		ApplicationState& state, const ApplicationServices& services);
 	SupportPanel _support;
 };
 }

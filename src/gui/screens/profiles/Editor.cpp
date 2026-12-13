@@ -56,6 +56,12 @@ void ProfilesScreen::DrawDetail_(
 		_nameBuffer.size()
 	);
 
+	state.Setup().ObserveName(_nameBuffer.front() != '\0');
+	state.Setup().Mark(SetupStep::EnterName, ImVec2(left, cursorY),
+		ImVec2(left + width - captureSize.x - 6.0f, cursorY + design::FIELD_HEIGHT));
+	state.Setup().Mark(SetupStep::SaveProfile, ImVec2(left + width - captureSize.x, cursorY),
+		ImVec2(left + width, cursorY + captureSize.y));
+
 	if (design::Button(
 		ImVec2(left + width - captureSize.x, cursorY),
 		text::profiles::CAPTURE,
@@ -70,6 +76,7 @@ void ProfilesScreen::DrawDetail_(
 		const auto captured = profiles->CaptureCurrent(_nameBuffer.data());
 		_operationFailed = !captured.has_value();
 		if (captured.has_value()) {
+			state.Setup().ProfileSaved();
 			_nameBuffer.fill('\0');
 		}
 	}

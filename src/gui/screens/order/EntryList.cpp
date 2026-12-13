@@ -36,12 +36,6 @@ bool OrderEntryList::Unverified_(
 	return !catalogService->Verified(folder.Value());
 }
 
-bool OrderEntryList::ConsumeModEnabled() {
-	const bool enabled = _modEnabled;
-	_modEnabled = false;
-	return enabled;
-}
-
 bool OrderEntryList::Draw(
 	const ScreenArea& area,
 	const float cursorY,
@@ -122,12 +116,6 @@ bool OrderEntryList::Draw(
 			const domain::InstallFolder folder = entry.folder;
 			const bool enabling = !entry.enabled;
 			orderService->SetEnabled(folder, enabling);
-			if (enabling) {
-				_modEnabled = std::ranges::any_of(orderService->Current().entries,
-					[&folder](const domain::OrderEntryView& current) {
-						return current.folder == folder && current.enabled;
-					});
-			}
 			apply = true;
 			ImGui::PopID();
 			break;

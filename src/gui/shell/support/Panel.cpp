@@ -32,7 +32,7 @@ void SupportPanel::Draw(const ApplicationServices& services) {
 	}
 	ModalSection::Draw("Support");
 	Link_(text::shell::GETLY, text::shell::GETLY_URI, services);
-	ImGui::TextUnformatted("Patreon through Discord");
+	Link_(text::shell::KO_FI, text::shell::KO_FI_URI, services);
 	Link_("Contact through Discord", text::shell::DISCORD_URI, services);
 	ModalSection::Draw("Repositories");
 	const std::array<std::string_view, 5> repositories = {

@@ -74,7 +74,7 @@ float StatusBar::DrawManager_(const ImVec2 origin, float cursor, const bool deta
 }
 
 float StatusBar::DrawPatcher_(const ImVec2 origin, float cursor, const bool detailed,
-	const ApplicationServices& services) {
+	ApplicationState& state, const ApplicationServices& services) {
 	if (services.patcher == nullptr) {
 		return cursor;
 	}
@@ -90,15 +90,23 @@ float StatusBar::DrawPatcher_(const ImVec2 origin, float cursor, const bool deta
 		cursor += versionWidth + 8.0f;
 	}
 	const bool offered = status.phase == domain::UpdatePhase::Available;
-	const std::string_view action = offered ? (status.present ? "Update patcher" : "Install patcher") : "Check patcher";
-	if (design::Button(ImVec2(cursor, origin.y + 1.0f), action, design::ButtonVariant::Neutral, false, 6.0f, !status.Busy())) {
+	const std::string_view action = status.phase == domain::UpdatePhase::Checking ? "Checking patcher"
+		: status.phase == domain::UpdatePhase::Downloading ? "Installing patcher"
+		: offered ? (status.present ? "Update patcher" : "Install patcher") : "Check patcher";
+	const ImVec2 patcherTop(cursor, origin.y + 1.0f);
+	const ImVec2 patcherSize = design::ButtonSize(action, 6.0f);
+	const ImVec2 patcherBottom(patcherTop.x + patcherSize.x, patcherTop.y + patcherSize.y);
+	const SetupStep patcherStep = offered || status.phase == domain::UpdatePhase::Downloading
+		? SetupStep::InstallPatcher : SetupStep::CheckPatcher;
+	state.Setup().Mark(patcherStep, patcherTop, patcherBottom);
+	if (design::Button(patcherTop, action, design::ButtonVariant::Neutral, false, 6.0f, !status.Busy())) {
 		if (offered) {
 			services.patcher->Install();
 		} else {
 			services.patcher->Check();
 		}
 	}
-	return cursor + design::ButtonSize(action, 6.0f).x + 8.0f;
+	return cursor + patcherSize.x + 8.0f;
 }
 
 void StatusBar::Draw(const ImVec2 origin, const float width, ApplicationState& state, const ApplicationServices& services) {
@@ -106,7 +114,7 @@ void StatusBar::Draw(const ImVec2 origin, const float width, ApplicationState& s
 	design::HorizontalRule(origin.x, origin.x + width, origin.y, tokens::BORDER);
 	const bool detailed = width >= 1000.0f;
 	float cursor = DrawManager_(origin, origin.x + 6.0f, detailed, state, services);
-	cursor = DrawPatcher_(origin, cursor, detailed, services);
+	cursor = DrawPatcher_(origin, cursor, detailed, state, services);
 	const ImVec2 supportSize = design::ButtonSize("Support", 6.0f);
 	const ImVec2 supportTopLeft(cursor, origin.y + 1.0f);
 	const ImVec2 supportBottomRight(supportTopLeft.x + supportSize.x, supportTopLeft.y + supportSize.y);

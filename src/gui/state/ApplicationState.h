@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gui/state/SetupTutorial.h"
+
 #include <string>
 
 namespace wgrd::gui {
@@ -11,14 +13,24 @@ enum class Screen {
 	, Publish
 };
 
+enum class TutorialRequest {
+	None
+	, FirstUse
+	, Restart
+};
+
 class ApplicationState {
 public:
+	[[nodiscard]] SetupTutorial& Setup() noexcept;
 	[[nodiscard]] Screen ActiveScreen() const noexcept;
 	void SetScreen(Screen screen) noexcept;
 
 	[[nodiscard]] bool SettingsOpen() const noexcept;
 	void OpenSettings() noexcept;
 	void CloseSettings() noexcept;
+
+	void RequestTutorial(TutorialRequest request) noexcept;
+	[[nodiscard]] TutorialRequest ConsumeTutorialRequest() noexcept;
 
 	[[nodiscard]] bool DetailOpen() const noexcept;
 	[[nodiscard]] const std::string& DetailTarget() const noexcept;
@@ -47,8 +59,10 @@ public:
 	void SetBackgroundOnClose(bool enabled) noexcept;
 
 private:
+	SetupTutorial _setup;
 	Screen _screen = Screen::Catalog;
 	bool _settingsOpen = false;
+	TutorialRequest _tutorialRequest = TutorialRequest::None;
 	std::string _detailTarget;
 	std::size_t _selectedProfile = 0;
 	std::size_t _publishStep = 0;

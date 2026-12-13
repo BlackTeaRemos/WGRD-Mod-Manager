@@ -212,6 +212,12 @@ void NavigationRail::Draw(
 
 		design::HorizontalRule(rowTopLeft.x, rowBottomRight.x, rowBottomRight.y, tokens::BORDER_SUBTLE);
 
+		if (entry.screen == Screen::Profiles) {
+			state.Setup().Mark(SetupStep::OpenProfiles, rowTopLeft, rowBottomRight);
+		} else if (entry.screen == Screen::Catalog) {
+			state.Setup().Mark(SetupStep::ReturnCatalog, rowTopLeft, rowBottomRight);
+		}
+
 		if (clicked) {
 			state.SetScreen(entry.screen);
 		}

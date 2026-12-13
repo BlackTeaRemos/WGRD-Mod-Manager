@@ -33,6 +33,7 @@ public:
 	[[nodiscard]] virtual InstallProgress Progress() const = 0;
 
 	[[nodiscard]] virtual std::uint64_t CompletedInstalls() const = 0;
+	[[nodiscard]] virtual std::uint64_t CompletedOlderRevisionFirstInstalls() const = 0;
 	[[nodiscard]] virtual std::uint64_t RequestedDownloads() const = 0;
 
 	[[nodiscard]] virtual std::uint64_t SettledAttempts() const = 0;

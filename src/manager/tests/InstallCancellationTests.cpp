@@ -61,5 +61,6 @@ TEST_CASE("Cancellation stops planned fetch") {
     REQUIRE(fetcher.Served() == 0);
     REQUIRE(service.Progress().phase == wgrd::domain::InstallPhase::Idle);
     REQUIRE(service.CompletedInstalls() == 0);
+    REQUIRE(service.CompletedOlderRevisionFirstInstalls() == 0);
     REQUIRE(service.SettledAttempts() == 1);
 }

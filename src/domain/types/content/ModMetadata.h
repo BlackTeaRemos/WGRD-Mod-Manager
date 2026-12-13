@@ -1,6 +1,9 @@
 #pragma once
 
+#include "domain/types/game/GameBuild.h"
+
 #include <cstddef>
+#include <optional>
 #include <string>
 
 namespace wgrd::domain {
@@ -20,6 +23,7 @@ struct ModMetadata {
 	ModDelivery delivery = ModDelivery::Current;
 	std::string tier;
     bool appendsTier = false;
+	std::optional<GameBuild> sourceRevision;
 
 	bool operator==(const ModMetadata& other) const = default;
 };

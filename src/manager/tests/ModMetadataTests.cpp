@@ -88,7 +88,36 @@ TEST_CASE("metadata reader parses a toolkit manifest") {
 	REQUIRE(metadata.author == "BlackTea");
 	REQUIRE(metadata.description == "adds units");
 	REQUIRE(metadata.builtFromRevision == "131544");
+	REQUIRE(metadata.sourceRevision == wgrd::domain::GameBuild(131544));
 	REQUIRE(metadata.packCount == 2);
+}
+
+TEST_CASE("Explicit revision pin precedence") {
+	const TemporaryMod mod("revisionpin");
+	SECTION("Numeric pin") {
+		WriteManifest(mod.Value(), R"({"pin_revision":116084,"built_from_revision":"131544"})");
+		REQUIRE(ModMetadataReader::Read(mod.Value()).sourceRevision == wgrd::domain::GameBuild(116084));
+	}
+	SECTION("Text pin") {
+		WriteManifest(mod.Value(), R"({"pin_revision":"116084"})");
+		REQUIRE(ModMetadataReader::Read(mod.Value()).sourceRevision == wgrd::domain::GameBuild(116084));
+	}
+	SECTION("No pin") {
+		WriteManifest(mod.Value(), R"({"pin_revision":0,"built_from_revision":"131544"})");
+		REQUIRE(ModMetadataReader::Read(mod.Value()).sourceRevision == wgrd::domain::GameBuild(131544));
+	}
+	SECTION("Invalid pin") {
+		WriteManifest(mod.Value(), R"({"pin_revision":"invalid","built_from_revision":"116084"})");
+		REQUIRE_FALSE(ModMetadataReader::Read(mod.Value()).sourceRevision.has_value());
+	}
+	SECTION("Overflowing pin") {
+		WriteManifest(mod.Value(), R"({"pin_revision":4294967296})");
+		REQUIRE_FALSE(ModMetadataReader::Read(mod.Value()).sourceRevision.has_value());
+	}
+	SECTION("Synthetic tier only") {
+		WriteManifest(mod.Value(), R"({"tier":"131595"})");
+		REQUIRE_FALSE(ModMetadataReader::Read(mod.Value()).sourceRevision.has_value());
+	}
 }
 
 TEST_CASE("metadata reader reports absence without a manifest") {
@@ -97,6 +126,7 @@ TEST_CASE("metadata reader reports absence without a manifest") {
 	const auto metadata = ModMetadataReader::Read(mod.Value());
 
 	REQUIRE_FALSE(metadata.present);
+	REQUIRE_FALSE(metadata.sourceRevision.has_value());
 	REQUIRE(metadata.packCount == 0);
 }
 

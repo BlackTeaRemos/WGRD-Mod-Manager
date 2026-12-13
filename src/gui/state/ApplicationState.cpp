@@ -3,6 +3,10 @@
 #include <utility>
 
 namespace wgrd::gui {
+SetupTutorial& ApplicationState::Setup() noexcept {
+	return _setup;
+}
+
 Screen ApplicationState::ActiveScreen() const noexcept {
 	return _screen;
 }
@@ -10,6 +14,7 @@ Screen ApplicationState::ActiveScreen() const noexcept {
 void ApplicationState::SetScreen(const Screen screen) noexcept {
 	_screen = screen;
 	_detailTarget.clear();
+	_setup.ObserveScreen(screen == Screen::Profiles, screen == Screen::Catalog);
 }
 
 bool ApplicationState::SettingsOpen() const noexcept {
@@ -23,6 +28,16 @@ void ApplicationState::OpenSettings() noexcept {
 
 void ApplicationState::CloseSettings() noexcept {
 	_settingsOpen = false;
+}
+
+void ApplicationState::RequestTutorial(const TutorialRequest request) noexcept {
+	if (request != TutorialRequest::None && _tutorialRequest != TutorialRequest::Restart) {
+		_tutorialRequest = request;
+	}
+}
+
+TutorialRequest ApplicationState::ConsumeTutorialRequest() noexcept {
+	return std::exchange(_tutorialRequest, TutorialRequest::None);
 }
 
 bool ApplicationState::DetailOpen() const noexcept {

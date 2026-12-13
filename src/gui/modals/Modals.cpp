@@ -18,6 +18,7 @@ void Modals::Draw(ApplicationState& state, const ApplicationServices& services) 
 		if (!open) {
 			state.CloseSettings();
 		}
+		return;
 	}
 	if (state.DetailOpen()) {
 		if (!ImGui::IsPopupOpen("Mod details")) {
@@ -31,6 +32,8 @@ void Modals::Draw(ApplicationState& state, const ApplicationServices& services) 
 		if (!open) {
 			state.CloseDetail();
 		}
+		return;
 	}
+	_deckPreparationTip.Draw(services.windowPreferences, state.ConsumeTutorialRequest());
 }
 }

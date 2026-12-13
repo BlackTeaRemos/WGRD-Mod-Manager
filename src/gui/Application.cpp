@@ -47,6 +47,10 @@ bool Application::Start(const ApplicationServices& services) {
 		const domain::WindowPreferences preferences = _services.windowPreferences->Load();
 		_state.SetBackgroundOnClose(preferences.backgroundOnClose);
 		_traySuggestionSeen = preferences.traySuggestionSeen;
+		_setupTutorialCompletionHandled = preferences.setupTutorialSeen;
+		if (!preferences.setupTutorialSeen && _services.patcher != nullptr && _services.profiles != nullptr) {
+			_state.Setup().Start();
+		}
 		_window.RestorePlacement(preferences);
 	}
 
@@ -185,6 +189,12 @@ void Application::SettleTransfers_() {
 }
 
 void Application::AdoptFinishedInstalls_() {
+	const std::uint64_t olderRevisionInstalls = _services.install->CompletedOlderRevisionFirstInstalls();
+	if (olderRevisionInstalls != _seenOlderRevisionFirstInstalls) {
+		_seenOlderRevisionFirstInstalls = olderRevisionInstalls;
+		_state.RequestTutorial(TutorialRequest::FirstUse);
+	}
+
 	const std::uint64_t completed = _services.install->CompletedInstalls();
 	const std::uint64_t settled = _services.install->SettledAttempts();
 
@@ -212,6 +222,14 @@ void Application::AdoptFinishedInstalls_() {
 }
 
 void Application::DrawFrame_() {
+	auto& setup = _state.Setup();
+	setup.BeginFrame();
+	if (_services.patcher != nullptr && (setup.Step() == SetupStep::CheckPatcher
+		|| setup.Step() == SetupStep::InstallPatcher)) {
+		setup.ObservePatcher(_services.patcher->Status());
+	}
+	setup.ObserveScreen(_state.ActiveScreen() == Screen::Profiles, _state.ActiveScreen() == Screen::Catalog);
+
 	const ImGuiViewport* const viewport = ImGui::GetMainViewport();
 
 	ImGui::SetNextWindowPos(viewport->WorkPos);
@@ -255,5 +273,11 @@ void Application::DrawFrame_() {
 	ImGui::End();
 
 	ImGui::PopStyleVar(3);
+
+	setup.Draw();
+	if (setup.Finished() && !_setupTutorialCompletionHandled) {
+		_setupTutorialCompletionHandled = true;
+		SaveWindow_();
+	}
 }
 }

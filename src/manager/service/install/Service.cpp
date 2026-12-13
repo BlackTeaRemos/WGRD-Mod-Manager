@@ -7,8 +7,10 @@
 #include "manager/install/InstalledContentAuditor.h"
 #include "manager/install/StagedChunkSource.h"
 #include "manager/text/ServiceText.h"
+#include "manager/scan/ModMetadataReader.h"
 
 #include "domain/types/content/ChunkFileNaming.h"
+#include "domain/rules/BaselinePackLayout.h"
 
 #include <system_error>
 #include <utility>
@@ -106,6 +108,10 @@ domain::InstallProgress InstallService::Progress() const {
 
 std::uint64_t InstallService::CompletedInstalls() const {
 	return _completed.load();
+}
+
+std::uint64_t InstallService::CompletedOlderRevisionFirstInstalls() const {
+	return _completedOlderRevisionFirstInstalls.load();
 }
 
 std::uint64_t InstallService::RequestedDownloads() const {
@@ -258,6 +264,7 @@ void InstallService::RunInstall_() {
 		announce = _announce;
 	}
 
+	const bool firstInstall = !_installed->Find(target.Identifier()).has_value();
 	const bool recorded = _installed->Save(domain::InstalledRelease{
 			target.Identifier(), target.ModName(), target.Version(), announce.manifestDigest.ToHex()
 		}
@@ -280,6 +287,14 @@ void InstallService::RunInstall_() {
 		_progress.fetchedBytes = report->remoteBytes;
 		_progress.heldBytes = report->heldBytes;
 		_progress.inFlightBytes = 0;
+	}
+
+	if (firstInstall) {
+		const auto metadata = ModMetadataReader::Read(modFolder);
+		const auto currentRevision = domain::BaselinePackLayout::CurrentRevision(_modsDirectory.parent_path());
+		if (metadata.sourceRevision && currentRevision && *metadata.sourceRevision < *currentRevision) {
+			++_completedOlderRevisionFirstInstalls;
+		}
 	}
 
 	++_completed;

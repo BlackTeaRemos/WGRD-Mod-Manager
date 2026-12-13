@@ -233,10 +233,6 @@ void OrderScreen::Draw(const ScreenArea& area, const ApplicationServices& servic
 	const float rightX = area.origin.x + area.width * (stacked ? 1.0f : 0.6f);
 
 	const bool changed = _entries.Draw(area, cursorY, area.height, rightX, snapshot, orderService, catalogService);
-	if (_entries.ConsumeModEnabled()) {
-		_deckPreparationTip.Open();
-	}
-	_deckPreparationTip.Draw(services.windowPreferences);
 	if (changed) {
 		return;
 	}

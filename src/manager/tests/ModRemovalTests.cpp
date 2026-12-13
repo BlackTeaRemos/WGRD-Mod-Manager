@@ -95,6 +95,10 @@ public:
 		return 0;
 	}
 
+	std::uint64_t CompletedOlderRevisionFirstInstalls() const override {
+		return 0;
+	}
+
 	std::uint64_t RequestedDownloads() const override {
 		return 0;
 	}

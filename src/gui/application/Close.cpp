@@ -75,7 +75,9 @@ void Application::SaveWindow_() const {
 	if (_services.windowPreferences != nullptr) {
 		auto preferences = _window.CapturePlacement(_state.BackgroundOnClose());
 		preferences.traySuggestionSeen = _traySuggestionSeen;
-		preferences.deckPreparationSeen = _services.windowPreferences->Load().deckPreparationSeen;
+		const auto stored = _services.windowPreferences->Load();
+		preferences.deckPreparationSeen = stored.deckPreparationSeen;
+		preferences.setupTutorialSeen = stored.setupTutorialSeen || _setupTutorialCompletionHandled;
 		const bool saved = _services.windowPreferences->Save(preferences);
 		(void)saved;
 	}
