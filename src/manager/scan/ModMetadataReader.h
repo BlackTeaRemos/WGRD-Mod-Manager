@@ -19,7 +19,7 @@ public:
 private:
 	[[nodiscard]] static std::string Field_(const void* document, std::string_view key);
 
-    [[nodiscard]] static bool LayerSupported_(const void* document);
+    [[nodiscard]] static bool LayerSupported_(const void* document, const std::filesystem::path& modDirectory);
     [[nodiscard]] static bool HasAppendTier_(const std::filesystem::path& modDirectory);
 
 	ModMetadataReader() = delete;

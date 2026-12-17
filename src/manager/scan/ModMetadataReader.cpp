@@ -28,24 +28,18 @@ std::string ModMetadataReader::Field_(const void* document, const std::string_vi
 	return value;
 }
 
-bool ModMetadataReader::LayerSupported_(const void* document) {
+bool ModMetadataReader::LayerSupported_(const void* document, const std::filesystem::path& modDirectory) {
     const auto& parsed = *static_cast<const nlohmann::json*>(document);
-    const auto ndf = parsed.find("ndf");
     const auto packs = parsed.find("packs");
-    if (ndf == parsed.end() || !ndf->is_object() || packs == parsed.end() || !packs->is_array()) {
+    if (Field_(document, "ndf") != "overlay.ndaf" || packs == parsed.end() || !packs->is_array()) {
         return false;
     }
-    if (!ndf->contains("format") || !ndf->at("format").is_number_integer()
-        || (ndf->at("format") != 1 && ndf->at("format") != 2)
-        || !ndf->contains("documents") || !ndf->at("documents").is_array()) {
-        return false;
-    }
-    const std::string identity = Field_(&*ndf, "mod_id");
+    const std::string identity = Field_(document, "layer_id");
     if (identity.empty() || identity.size() > 128
         || !std::ranges::all_of(identity, [](const char value) {
             return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z')
                 || (value >= '0' && value <= '9') || value == '-' || value == '_' || value == '.';
-        }) || Field_(&*ndf, "baseline_pack").empty()) {
+        })) {
         return false;
     }
     if (!std::ranges::all_of(*packs, [](const auto& pack) {
@@ -56,9 +50,6 @@ bool ModMetadataReader::LayerSupported_(const void* document) {
 
     const auto baseline = parsed.find("baseline");
     const bool hasBaseline = baseline != parsed.end() && !baseline->is_null();
-    if ((ndf->at("format") == 2) != hasBaseline) {
-        return false;
-    }
     if (hasBaseline && (!baseline->is_object() || baseline->size() != 4
         || !baseline->contains("contractVersion") || !baseline->at("contractVersion").is_number_integer()
         || baseline->at("contractVersion") != 1 || Field_(&*baseline, "gameRevision").empty()
@@ -72,12 +63,19 @@ bool ModMetadataReader::LayerSupported_(const void* document) {
     if (resources != parsed.end() && !resources->is_null()) {
         if (!hasBaseline || !resources->is_object() || resources->size() != 2
             || !resources->contains("format") || !resources->at("format").is_number_integer()
-            || resources->at("format") != 1
+            || resources->at("format") != 2
             || !resources->contains("entries") || !resources->at("entries").is_array()) {
             return false;
         }
     }
-    return true;
+    const auto overlay = modDirectory / "overlay.ndaf";
+    std::error_code failure;
+    const auto status = std::filesystem::symlink_status(overlay, failure);
+    if (failure || !std::filesystem::is_regular_file(status)) {
+        return false;
+    }
+    const auto bytes = std::filesystem::file_size(overlay, failure);
+    return !failure && bytes > 0 && bytes <= UINT32_MAX;
 }
 
 bool ModMetadataReader::HasAppendTier_(const std::filesystem::path& modDirectory) {
@@ -181,7 +179,7 @@ domain::ModMetadata ModMetadataReader::Read(const std::filesystem::path& modDire
             const bool exists = std::filesystem::exists(path, failure);
             tierDirectory = !failure && (!exists || std::filesystem::is_directory(path, failure));
         }
-        metadata.delivery = !legacy && tierDirectory && LayerSupported_(&parsed)
+        metadata.delivery = !legacy && tierDirectory && LayerSupported_(&parsed, modDirectory)
             ? domain::ModDelivery::Layered : domain::ModDelivery::Unsupported;
 	} else if ((!delivery.empty() && delivery != "append" && delivery != "replace")
 		|| (parsed.contains("delivery") && !parsed.at("delivery").is_string())) {
