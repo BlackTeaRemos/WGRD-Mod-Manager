@@ -2,6 +2,11 @@
 
 #include <Windows.h>
 
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <string>
 #include <system_error>
@@ -12,6 +17,52 @@ namespace {
 	constexpr std::string_view MODS_DIRECTORY_NAME = "Mods";
 	constexpr std::string_view ORDER_FILE_NAME = "load_order.txt";
 	constexpr std::string_view GAME_EXECUTABLE_NAME = "WarGame3.exe";
+
+	std::filesystem::path EpicManifests() {
+		std::wstring directory(32768, L'\0');
+		const DWORD length = GetEnvironmentVariableW(L"ProgramData", directory.data(), static_cast<DWORD>(directory.size()));
+		if (length == 0 || length >= directory.size()) {
+			return {};
+		}
+		directory.resize(length);
+		return std::filesystem::path(directory) / "Epic" / "EpicGamesLauncher" / "Data" / "Manifests";
+	}
+
+	std::optional<std::filesystem::path> EpicRoot(const std::filesystem::path& manifest) {
+		constexpr std::uintmax_t MAXIMUM_MANIFEST_BYTES = 4 * 1024 * 1024;
+		std::error_code failure;
+		const auto size = std::filesystem::file_size(manifest, failure);
+		if (failure || !size || size > MAXIMUM_MANIFEST_BYTES) {
+			return std::nullopt;
+		}
+		std::ifstream input(manifest, std::ios::binary);
+		std::string bytes(static_cast<std::size_t>(size), '\0');
+		if (!input.read(bytes.data(), static_cast<std::streamsize>(size))) {
+			return std::nullopt;
+		}
+		const auto item = nlohmann::json::parse(bytes, nullptr, false);
+		const auto location = item.find("InstallLocation");
+		const auto launch = item.find("LaunchExecutable");
+		const auto incomplete = item.find("bIsIncompleteInstall");
+		if (location == item.end() || !location->is_string() || launch == item.end() || !launch->is_string()
+			|| (incomplete != item.end() && *incomplete != false)) {
+			return std::nullopt;
+		}
+		const auto& executable = launch->get_ref<const std::string&>();
+		if (executable.size() != GAME_EXECUTABLE_NAME.size() || executable.contains('\0')
+			|| _stricmp(executable.c_str(), GAME_EXECUTABLE_NAME.data()) != 0) {
+			return std::nullopt;
+		}
+		const auto& directory = location->get_ref<const std::string&>();
+		if (directory.empty() || directory.contains('\0') || directory.size() >= 32768) {
+			return std::nullopt;
+		}
+		const std::filesystem::path root(std::u8string(directory.begin(), directory.end()));
+		if (!root.is_absolute() || root.root_name().native().size() != 2) {
+			return std::nullopt;
+		}
+		return root.lexically_normal();
+	}
 
 	std::optional<std::string> ReadRegistryString(const HKEY hive, const wchar_t* subKey, const wchar_t* valueName) {
 		HKEY key = nullptr;
@@ -124,27 +175,44 @@ std::optional<domain::GameInstallation> GameLocator::Resolve() {
 }
 
 std::vector<domain::GameInstallation> GameLocator::Detect() {
-	std::vector<domain::GameInstallation> found;
+	const auto steamRoot = SteamRoot_();
+	const auto libraries = steamRoot ? LibraryRoots_(*steamRoot) : std::vector<std::filesystem::path>{};
+	return DetectUnder(libraries, EpicManifests());
+}
 
-	const std::optional<std::filesystem::path> steamRoot = SteamRoot_();
-	if (!steamRoot) {
-		return found;
+std::vector<domain::GameInstallation> GameLocator::DetectUnder(
+	const std::vector<std::filesystem::path>& steamLibraries,
+	const std::filesystem::path& epicManifests
+) {
+	std::vector<domain::GameInstallation> found;
+	const auto append = [&found](const std::filesystem::path& candidate) {
+		const bool duplicate = std::ranges::any_of(found, [&candidate](const auto& installation) {
+			std::error_code failure;
+			return std::filesystem::equivalent(installation.root, candidate, failure) && !failure;
+		});
+		if (!duplicate) {
+			if (const auto installation = FromRoot(candidate)) {
+				found.push_back(*installation);
+			}
+		}
+	};
+
+	for (const auto& library : steamLibraries) {
+		append(library / "steamapps" / "common" / GAME_DIRECTORY_NAME);
 	}
 
-	for (const std::filesystem::path& library : LibraryRoots_(*steamRoot)) {
-		const std::filesystem::path candidate =
-				library / "steamapps" / "common" / std::filesystem::path(GAME_DIRECTORY_NAME);
-
+	std::error_code failure;
+	std::filesystem::directory_iterator entry(epicManifests, failure);
+	const std::filesystem::directory_iterator end;
+	for (; !failure && entry != end; entry.increment(failure)) {
 		std::error_code probe;
-		if (!std::filesystem::is_directory(candidate, probe) || probe) {
+		if (entry->path().extension() != L".item" || !entry->is_regular_file(probe) || probe) {
 			continue;
 		}
-
-		if (const std::optional<domain::GameInstallation> installation = FromRoot(candidate)) {
-			found.push_back(*installation);
+		if (const auto root = EpicRoot(entry->path())) {
+			append(*root);
 		}
 	}
-
 	return found;
 }
 

@@ -16,6 +16,8 @@ public:
 
 	[[nodiscard]] static std::vector<domain::SteamAccount> Accounts();
 
+	[[nodiscard]] static std::vector<domain::SteamAccount> AccountsForGame(const std::filesystem::path& root);
+
 	[[nodiscard]] static std::vector<domain::SteamAccount> AccountsUnder(
 		const std::filesystem::path& steamRoot,
 		std::string_view currentIdentifier = {}

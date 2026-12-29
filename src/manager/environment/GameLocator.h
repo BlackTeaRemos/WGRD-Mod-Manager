@@ -17,6 +17,11 @@ public:
 
 	[[nodiscard]] static std::optional<std::filesystem::path> SteamRoot();
 
+	[[nodiscard]] static std::vector<domain::GameInstallation> DetectUnder(
+		const std::vector<std::filesystem::path>& steamLibraries,
+		const std::filesystem::path& epicManifests
+	);
+
 private:
 	static std::optional<std::filesystem::path> SteamRoot_();
 	static std::vector<std::filesystem::path> LibraryRoots_(const std::filesystem::path& steamRoot);

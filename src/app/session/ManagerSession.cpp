@@ -111,7 +111,7 @@ int ManagerSession::Run() {
 		profileService = std::make_unique<wgrd::manager::ProfileService>(
 			dataDirectory / PROFILE_FOLDER,
 			*orderService,
-			wgrd::manager::SteamUserdataLocator::Accounts()
+			wgrd::manager::SteamUserdataLocator::AccountsForGame(installation->root)
 		);
 
 		orderService->SetChangeHandler([&profileService]() {

@@ -19,6 +19,15 @@ std::vector<domain::SteamAccount> SteamUserdataLocator::Accounts() {
 	return AccountsUnder(*steamRoot, current.value_or(std::string()));
 }
 
+std::vector<domain::SteamAccount> SteamUserdataLocator::AccountsForGame(const std::filesystem::path& root) {
+	std::error_code failure;
+	if (std::filesystem::is_regular_file(root / L"EOSSDK-Win32-Shipping.dll", failure)
+		|| std::filesystem::is_directory(root / L".egstore", failure)) {
+		return {};
+	}
+	return Accounts();
+}
+
 std::vector<domain::SteamAccount> SteamUserdataLocator::AccountsUnder(
 	const std::filesystem::path& steamRoot,
 	const std::string_view currentIdentifier
